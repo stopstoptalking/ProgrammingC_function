@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C 語言函式模組化互動教練：從 main 切出子函式</title>
+<style>
+:root{
+  --blue:#5D866C;--blue-d:#43644F;--blue-l:#EAF1EC;
+  --orange:#C2A68C;--orange-d:#8A6A4C;--orange-l:#F7F1E8;--cream:#E6D8C3;
+  --ink:#2B332E;--muted:#6B746E;--line:#E3DED3;--soft:#F5F5F0;
+  --green:#4F7F5F;--green-l:#EEF4EF;--red:#DC2626;--red-l:#FEF2F2;
+  --mono:"JetBrains Mono","Fira Code",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:var(--soft);line-height:1.65;font-size:15.5px}
+code,.mono{font-family:var(--mono);font-size:.92em}
+p code,li code,.fb code,.task-b code,.narr code,.cheat code{background:#EFEDE6;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--ink)}
+button{font-family:inherit}
+
+/* ===== Header ===== */
+header.top{position:sticky;top:0;z-index:60;background:rgba(245,245,240,.97);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 20px 6px;max-width:1380px;margin:auto;flex-wrap:wrap}
+.logo{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--blue) 50%,var(--orange) 50%);font-family:var(--mono)}
+.brand h1{font-size:1.12rem;margin:0;line-height:1.3}
+.brand h1 small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
+.brand .sp-flex{flex:1}
+.badges{display:flex;align-items:center;gap:6px;font-size:1.35rem;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--soft)}
+.badges small{font-size:.78rem;color:var(--muted)}
+.prog{height:5px;background:var(--cream);max-width:1380px;margin:0 auto 0;border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--orange));transition:width .5s}
+.nav{display:flex;align-items:center;gap:6px;padding:8px 20px 10px;max-width:1380px;margin:auto;overflow-x:auto}
+.nb{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;cursor:pointer;text-align:left;white-space:nowrap;color:var(--ink);transition:.15s}
+.nb:hover{border-color:#A9C4B2}
+.nb b{display:block;font-size:.9rem}
+.nb small{display:block;color:var(--muted);font-size:.75rem;font-family:var(--mono)}
+.nb-i{font-size:1.3rem}
+.nb.on{border-color:var(--blue);background:var(--blue-l);box-shadow:0 2px 0 var(--blue)}
+.nb.lock{opacity:.45;cursor:not-allowed}
+.nb .ck{font-size:.9rem}
+.nav-arrow{color:#D6D0C4;font-weight:700}
+
+/* ===== Cheat card ===== */
+.cheat{max-width:1380px;margin:12px auto 0;padding:0 20px}
+.cheat-box{border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+.cheat-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:10px 16px;border:none;background:linear-gradient(90deg,var(--blue-l),var(--cream));cursor:pointer;font-size:.98rem;font-weight:700;color:var(--ink)}
+.cheat-toggle .chev{margin-left:auto;transition:transform .25s}
+.cheat.open .chev{transform:rotate(180deg)}
+.cheat-body{display:none;padding:14px 16px 16px}
+.cheat.open .cheat-body{display:block;animation:fadeIn .25s}
+.flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fbox{border:2px solid;border-radius:12px;padding:8px 12px;min-width:130px;flex:1}
+.fbox h4{margin:0 0 2px;font-size:.92rem}
+.fbox p{margin:0;font-size:.82rem;color:var(--muted)}
+.fbox.o{border-color:var(--blue);background:var(--blue-l)}
+.fbox.o h4{color:var(--blue-d)}
+.fbox.k{border-color:var(--orange);background:var(--orange-l)}
+.fbox.k h4{color:var(--orange-d)}
+.fbox.g{border-color:#D6D0C4;background:var(--soft)}
+.farrow{align-self:center;font-weight:800;color:var(--muted);font-size:.8rem;text-align:center;line-height:1.2}
+.farrow span{display:block;font-size:1.2rem}
+.mottos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.motto{border-left:4px solid var(--orange);background:var(--soft);padding:6px 10px;border-radius:0 8px 8px 0;font-size:.88rem}
+.motto.b{border-left-color:var(--blue)}
+.mini-steps{margin:10px 0 0;font-size:.84rem;color:var(--muted)}
+.mini-steps b{color:var(--ink)}
+
+/* ===== Layout ===== */
+main#app{max-width:1380px;margin:0 auto;padding:14px 20px 80px}
+.lv-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:6px 0 10px}
+.lv-head h2{margin:0;font-size:1.35rem}
+.eyebrow{font-size:.78rem;font-weight:700;color:var(--orange-d);letter-spacing:.06em}
+.desc{margin:4px 0 0;color:var(--muted)}
+.lv-tools{display:flex;gap:8px;flex-wrap:wrap}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.spill{font-size:.8rem;padding:4px 11px;border-radius:999px;background:#EFEDE6;color:var(--muted);border:1px solid transparent}
+.spill.ok{background:#E2EEE5;color:#43644F}
+.spill.cur{background:var(--orange-d);color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(194,166,140,.35)}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.cols{grid-template-columns:1fr}}
+.right{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;min-width:0}
+.panel-h{padding:8px 14px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.main-p{border-color:var(--blue)}
+.main-p>.panel-h{background:var(--blue)}
+.kit-p{border-color:var(--orange)}
+.kit-p>.panel-h{background:var(--orange);color:var(--ink)}
+.task-p{border-color:var(--ink)}
+.task-p>.panel-h{background:var(--ink)}
+.sub-tag{margin-left:auto;background:var(--orange-d);color:#fff;border-radius:999px;padding:0 10px;font-size:.8rem}
+.task-b{padding:12px 16px 16px}
+.task-b p{margin:6px 0}
+.kit-b{padding:12px;display:flex;flex-direction:column;gap:12px}
+
+/* ===== Code ===== */
+.code{font-family:var(--mono);font-size:13.6px;background:var(--soft);padding:10px 0;overflow-x:auto;color:var(--ink)}
+.ln{display:flex;white-space:pre;min-height:1.62em;border-left:4px solid transparent;align-items:center}
+.ln .no{width:2.7em;text-align:right;padding-right:12px;color:#A39E92;user-select:none;flex:none;font-size:12px}
+.ln .tx{flex:1;padding-right:14px}
+.ln.pick{cursor:pointer}
+.ln.pick:hover{background:#DDE9E0;border-left-color:var(--blue)}
+.ln.sel-start{background:#EFE4D3;border-left-color:var(--orange)}
+.ln.sel-start .tx::after{content:"  ◀ 起點";color:var(--orange-d);font-family:"Noto Sans TC",sans-serif;font-weight:700;font-size:12px}
+.ln.new{background:#E2EEE5;border-left-color:var(--green)}
+.ln.dim .tx{color:#A39E92;font-style:italic}
+.ln.out-act{background:rgba(93,134,108,.08)}
+.ln.proto-target{background:#F3EAD9;border-left-color:#C2A68C;animation:blinkBg 1.2s infinite}
+.ln.flyin{animation:flyIn .6s both}
+.cut-wrap{border:2px dashed var(--orange);background:rgba(194,166,140,.07);border-radius:8px;margin:6px 8px;position:relative;padding:4px 0}
+.cut-wrap .tag{position:absolute;right:10px;top:-12px;background:var(--orange-d);color:#fff;font-size:11.5px;padding:1px 10px;border-radius:10px;font-family:"Noto Sans TC",sans-serif;white-space:nowrap}
+.cut-wrap.draggable{cursor:grab;touch-action:none;animation:pulseO 1.6s infinite;user-select:none}
+.cut-wrap.draggable:active{cursor:grabbing}
+.cut-wrap.picked{background:rgba(194,166,140,.2);box-shadow:0 0 0 4px #E6D8C3}
+.drag-src{opacity:.35}
+.slot-pill{display:inline-block;border:2px dashed var(--orange);color:var(--orange-d);background:var(--orange-l);border-radius:8px;padding:0 10px;animation:blink 1s infinite;font-family:"Noto Sans TC",sans-serif;font-size:12.5px;font-weight:700}
+/* syntax */
+.k{color:#43644F;font-weight:700}.ty{color:#8A6A4C;font-weight:700}.s{color:#B45309}.n{color:#B5546A}
+.c{color:#A39E92;font-style:italic}.f{color:#9A5B32;font-weight:600}.pp{color:#7A6A8A}
+
+/* ===== Kitchen ===== */
+.fcard{border:2px solid #E6D8C3;border-radius:12px;overflow:hidden;background:#fff}
+.fcard.empty{padding:18px;text-align:center;color:var(--muted);border-style:dashed;background:var(--orange-l)}
+.fcard.wait{opacity:.6;background:var(--soft);border-color:var(--line)}
+.fcard .fc-h{font-size:.8rem;font-weight:700;color:var(--orange-d);padding:5px 12px;background:var(--orange-l);border-bottom:1px solid #E6D8C3}
+.dropzone{margin:6px 12px 6px 3.4em;border:2.5px dashed var(--orange);border-radius:10px;padding:18px 10px;text-align:center;color:var(--orange-d);background:#fff;font-family:"Noto Sans TC",sans-serif;font-weight:700;cursor:pointer;transition:.15s}
+.dropzone.over,.dropzone.ready{background:#EFE4D3;transform:scale(1.02);box-shadow:0 0 0 4px #E6D8C3}
+.io-sum{display:flex;gap:8px;flex-wrap:wrap;font-size:.85rem;margin-top:8px;justify-content:center}
+.io-sum span{border-radius:999px;padding:2px 10px;font-family:var(--mono)}
+.io-sum .i{background:var(--blue-l);color:var(--blue-d);border:1px solid #C9DBCF}
+.io-sum .o{background:var(--orange-l);color:var(--orange-d);border:1px solid #E6D8C3}
+
+/* ===== Chips & zones ===== */
+.chip{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-weight:700;padding:6px 15px;border-radius:999px;border:2px solid #A39E92;background:#fff;cursor:grab;touch-action:none;user-select:none;margin:4px;color:var(--ink);transition:transform .12s,box-shadow .12s}
+.chip:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(15,23,42,.12)}
+.chip.void{font-style:italic;background:#EFEDE6;border-style:dashed}
+.chip.sel{border-color:var(--orange);box-shadow:0 0 0 4px #E6D8C3;transform:translateY(-2px)}
+.chip.static{cursor:default}
+.zone{border:2.5px dashed #D6D0C4;border-radius:14px;min-height:78px;padding:6px 8px 8px;transition:.15s;cursor:pointer}
+.zone .zl{font-size:.82rem;font-weight:700;color:var(--muted);margin-bottom:2px}
+.zone.in{border-color:#A9C4B2;background:var(--blue-l)}
+.zone.in .zl{color:var(--blue-d)}
+.zone.out{border-color:#C2A68C;background:var(--orange-l)}
+.zone.out .zl{color:var(--orange-d)}
+.zone.pool{background:var(--soft)}
+.zone.over,.zone.target{box-shadow:0 0 0 4px #E6D8C3;background:#F7F1E8}
+.zone.static{cursor:default;min-height:0}
+.zones2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media (max-width:520px){.zones2{grid-template-columns:1fr}}
+.drag-ghost{position:fixed;pointer-events:none;z-index:999;transform:translate(-50%,-50%) rotate(-3deg);opacity:.95;filter:drop-shadow(0 8px 16px rgba(15,23,42,.25))}
+.drag-ghost .gblock{background:var(--orange-d);color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;white-space:nowrap}
+
+/* ===== Buttons / forms ===== */
+.btn{border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;font-size:.93rem;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.btn.o{background:var(--orange-d)}
+.btn.g{background:var(--green)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.btn.ghost:hover{border-color:#A39E92}
+.btn.sm{padding:5px 11px;font-size:.83rem}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.opt{display:block;width:100%;text-align:left;font-family:var(--mono);font-size:.92rem;border:2px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:#fff;cursor:pointer;color:var(--ink);transition:.15s}
+.opt:hover{border-color:var(--orange);background:var(--orange-l)}
+.opt.wrong{border-color:#FCA5A5;background:var(--red-l);color:#991B1B;text-decoration:line-through;cursor:not-allowed}
+.opt .lbl{display:inline-block;width:1.6em;color:var(--muted);font-weight:700}
+.frame{font-family:var(--mono);font-size:14px;background:var(--soft);border:2px solid #E6D8C3;border-radius:12px;padding:12px 14px;line-height:2.3;white-space:normal;overflow-x:auto}
+select.blank{font-family:var(--mono);font-size:13.5px;font-weight:700;border:2px solid var(--orange);border-radius:8px;padding:3px 6px;background:#fff;color:var(--orange-d);cursor:pointer}
+select.blank.bad{border-color:var(--red);background:var(--red-l);color:var(--red)}
+.vn{color:var(--ink);font-weight:600}
+.pickstat{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.pickstat div{flex:1;min-width:150px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.88rem}
+.pickstat div.on{border-color:var(--orange);background:var(--orange-l)}
+.hint{font-size:.87rem;color:var(--muted);background:var(--soft);border-radius:10px;padding:8px 12px;margin:8px 0}
+.note{font-size:.88rem;color:var(--muted)}
+
+/* ===== Sim ===== */
+.sim{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
+.sim h4{margin:0 0 6px;font-size:.92rem}
+.sim-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sim-f label{font-size:.85rem;display:flex;align-items:center;gap:5px;font-family:var(--mono)}
+.sim-f input,.sim-f select{width:84px;padding:5px 8px;border:2px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:.9rem}
+.sim-f select{width:auto}
+.console{background:#2B332E;color:#F5F5F0;font-family:var(--mono);font-size:13px;border-radius:10px;padding:10px 12px;margin:8px 0 0;white-space:pre-wrap;min-height:44px}
+.console .p{color:#A9C4B2}
+
+/* ===== Feedback ===== */
+.fb{border-radius:12px;padding:10px 14px;margin:12px 0 0;border:2px solid;font-size:.93rem}
+.fb.err{background:var(--red-l);border-color:var(--red);color:#7F1D1D}
+.fb.ok{background:var(--green-l);border-color:var(--green);color:#14532D}
+.fb .fb-t{font-weight:800;margin-bottom:2px}
+.fb ul{margin:4px 0 0;padding-left:20px}
+.shake{animation:shake .5s}
+
+/* ===== Warmup ===== */
+.narr{border:2px solid var(--orange);background:var(--orange-l);border-radius:16px;padding:12px 18px;margin-bottom:14px;animation:fadeIn .35s}
+.narr-step{font-size:.78rem;font-weight:800;color:var(--orange-d)}
+.narr h3{margin:2px 0 4px;font-size:1.15rem}
+.narr p{margin:0}
+.wctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.wdots{display:flex;gap:5px;margin-left:auto}
+.wdots i{width:10px;height:10px;border-radius:50%;background:#E6D8C3;cursor:pointer}
+.wdots i.on{background:var(--orange);transform:scale(1.3)}
+
+/* ===== Picker ===== */
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:14px}
+.pcard{border:2px solid var(--line);border-radius:18px;padding:18px;cursor:pointer;transition:.18s;background:#fff;text-align:left;color:var(--ink)}
+.pcard:hover{border-color:var(--orange);transform:translateY(-3px);box-shadow:0 10px 24px rgba(194,166,140,.15)}
+.pcard .pi{font-size:2.4rem}
+.pcard h3{margin:4px 0}
+.pcard .sig{font-family:var(--mono);font-size:.86rem;background:var(--soft);border-radius:8px;padding:4px 8px;display:inline-block;margin:4px 0}
+.pcard ul{margin:6px 0 0;padding-left:18px;font-size:.9rem;color:var(--muted)}
+
+/* ===== Final ===== */
+.final{margin-top:22px;border:2.5px solid var(--green);border-radius:18px;padding:14px 16px;background:var(--green-l);animation:fadeIn .4s}
+.final h3{margin:0 0 10px;color:#43644F}
+
+/* ===== Modal & toast ===== */
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px;animation:fadeIn .2s}
+.modal{background:#fff;border-radius:22px;padding:26px 28px;text-align:center;max-width:440px;width:100%;animation:pop .45s cubic-bezier(.2,1.4,.4,1);position:relative;overflow:hidden}
+.badge-big{font-size:76px;line-height:1.1;animation:spinIn .8s both}
+.modal h3{margin:6px 0}
+.modal .row{justify-content:center}
+.step-modal-msg{text-align:left;background:var(--soft);border-radius:12px;padding:10px 14px;margin:10px 0 4px;font-size:.93rem}
+.step-modal-msg code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.confetti{position:absolute;top:-10px;width:8px;height:14px;border-radius:2px;animation:fall 1.8s linear forwards}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:300;transition:transform .3s;font-size:.92rem;max-width:90vw}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes spinIn{from{transform:rotate(-200deg) scale(0)}to{transform:none}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes blinkBg{50%{background:#E6D8C3}}
+@keyframes pulseO{0%,100%{box-shadow:0 0 0 0 rgba(194,166,140,.45)}50%{box-shadow:0 0 0 7px rgba(194,166,140,0)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes flyIn{from{opacity:0;transform:translateX(-40px);background:#EFE4D3}to{opacity:1;transform:none}}
+@keyframes fall{to{transform:translateY(520px) rotate(540deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">{ }</div>
+    <h1>C 語言函式模組化互動教練<small>從 main 切出子函式：Step 1 ~ Step 7</small></h1>
+    <div class="sp-flex"></div>
+    <div class="badges" id="badges" title="已獲得的過關徽章"></div>
+  </div>
+  <div class="prog"><i id="progBar" style="width:0"></i></div>
+  <nav class="nav" id="nav" aria-label="課程關卡導覽"></nav>
+</header>
+
+<section class="cheat" id="cheat">
+  <div class="cheat-box">
+    <button class="cheat-toggle" id="cheatToggle" aria-expanded="false">
+      🍽️ 心法速查卡：餐廳外場 vs. 內場（點我展開／收合）<span class="chev">▼</span>
+    </button>
+    <div class="cheat-body">
+      <div class="flow">
+        <div class="fbox g"><h4>🙋 客人（使用者）</h4><p>鍵盤輸入資料、看螢幕結果</p></div>
+        <div class="farrow"><span>➜</span>點餐</div>
+        <div class="fbox o"><h4>🧑‍🍳 外場 main</h4><p><code>scanf</code> 接單<br>決定把訂單交給誰</p></div>
+        <div class="farrow"><span>➜</span>訂單＝參數</div>
+        <div class="fbox k"><h4>👩‍🍳 內場 自訂函數</h4><p>專心計算／處理<br>❌ 不准 <code>scanf</code>／<code>printf</code></p></div>
+        <div class="farrow"><span>➜</span>出菜＝return</div>
+        <div class="fbox o"><h4>🧑‍🍳 外場 main</h4><p>用變數接住結果<br><code>printf</code> 出菜報答案</p></div>
+      </div>
+      <div class="mottos">
+        <div class="motto b">📣 <b>外場接單出菜，內場專心煮菜。</b></div>
+        <div class="motto">📥 <b>訂單是參數</b>：內場缺什麼食材，外場就傳什麼。</div>
+        <div class="motto">📤 <b>出菜靠 return</b>：回傳型態＝出菜盤子的型態。</div>
+        <div class="motto">🥢 <b>免洗筷內場自備</b>：迴圈變數 <code>i</code>、<code>k</code>、暫存變數不用傳。</div>
+        <div class="motto">🈳 <b>沒訂單寫 void</b>：<code>int f(void)</code>；<b>沒出菜也寫 void</b>：<code>void f(int)</code>。</div>
+        <div class="motto">🖨️ <b>UI 函式例外</b>：專職「畫畫面」的 void 函式裡可以 <code>printf</code>。</div>
+        <div class="motto b">📞 <b>呼叫不寫型態</b>：<code>output = f(n);</code> ✅　<code>f(int n);</code> ❌</div>
+        <div class="motto b">📜 <b>原型掛在 main 上方</b>：<code>double f(int);</code> 別忘分號！</div>
+      </div>
+      <p class="mini-steps"><b>七步驟：</b>① 看懂原始 main → ② 圈出要切的區塊 → ③ 盤點 Input／Output → ④ 寫函數框架 → ⑤ 搬進 { } → ⑥ 回 main 呼叫 → ⑦ 補原型宣告</p>
+    </div>
+  </div>
+</section>
+
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+ * 0. 小工具
+ * ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const indentOf = t => (t.match(/^\s*/) || [''])[0];
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const NONE = '無（省略）';
+const STEP_NAMES = ['檢視原始 main', '圈選切出範圍', '盤點 Input／Output', '建立函數框架', '搬移內部功能', '回 main 呼叫', '補上原型宣告'];
+
+/* 簡易 C 語法高亮 */
+const KW = new Set('if else for while do switch case default break continue return sizeof'.split(' '));
+const TY = new Set('int double float char void long short unsigned signed const'.split(' '));
+function hl(src) {
+  if (/^\s*#/.test(src)) return '<span class="pp">' + esc(src) + '</span>';
+  const re = /(\/\/.*$)|("(?:\\.|[^"\\])*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\s+)|([\s\S])/g;
+  let out = '', m;
+  while ((m = re.exec(src))) {
+    const [tok, cm, st, nu, id] = m;
+    if (cm) out += '<span class="c">' + esc(cm) + '</span>';
+    else if (st) out += '<span class="s">' + esc(st) + '</span>';
+    else if (nu) out += '<span class="n">' + nu + '</span>';
+    else if (id) {
+      if (TY.has(id)) out += '<span class="ty">' + id + '</span>';
+      else if (KW.has(id)) out += '<span class="k">' + id + '</span>';
+      else if (/^\s*\(/.test(src.slice(re.lastIndex))) out += '<span class="f">' + id + '</span>';
+      else out += esc(id);
+    } else out += esc(tok);
+  }
+  return out;
+}
+
+function toast(msg) {
+  const t = $('#toast'); t.innerHTML = md(msg); t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function copyText(txt) {
+  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); toast(ok ? '📋 已複製完整程式碼！貼到編譯器試試看吧' : '⚠️ 複製失敗，請手動選取程式碼複製');
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(() => toast('📋 已複製完整程式碼！貼到編譯器試試看吧'), fallback);
+  else fallback();
+}
+
+/* 拖放（滑鼠＋觸控通用，用 Pointer Events 實作）；短按視為點擊 */
+function dropAt(x, y) { const t = document.elementFromPoint(x, y); return t ? t.closest('[data-drop]') : null; }
+function dragify(el, { ghost, onDrop, onTap }) {
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY; let g = null, over = null, lx = sx, ly = sy, raf = 0;
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    const refreshOver = () => {
+      const t = dropAt(lx, ly);
+      if (t !== over) { if (over) over.classList.remove('over'); over = t; if (over) over.classList.add('over'); }
+    };
+    const autoScroll = () => {   /* 拖到視窗上下邊緣時自動捲動，目標在畫面外也能放 */
+      if (!g) return;
+      const edge = 70, H = window.innerHeight;
+      const dy = ly < edge ? -Math.ceil((edge - ly) / 4) : ly > H - edge ? Math.ceil((ly - (H - edge)) / 4) : 0;
+      if (dy) { window.scrollBy(0, dy); refreshOver(); }
+      raf = requestAnimationFrame(autoScroll);
+    };
+    const mv = ev => {
+      lx = ev.clientX; ly = ev.clientY;
+      if (!g && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+        g = document.createElement('div'); g.className = 'drag-ghost'; g.innerHTML = ghost();
+        document.body.appendChild(g); el.classList.add('drag-src');
+        raf = requestAnimationFrame(autoScroll);
+      }
+      if (g) { g.style.left = lx + 'px'; g.style.top = ly + 'px'; refreshOver(); }
+    };
+    const up = ev => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      if (over) over.classList.remove('over');
+      if (g) { g.remove(); el.classList.remove('drag-src'); if (ev.type === 'pointerup') onDrop(dropAt(ev.clientX, ev.clientY)); }
+      else if (ev.type === 'pointerup') onTap();
+    };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+
+/* =========================================================
+ * 1. 題庫資料
+ * ========================================================= */
+const SUIT_NAMES = ['黑桃', '紅心', '方塊', '梅花'];
+const RANK_NAME = r => r === 1 ? 'A' : r === 11 ? 'J' : r === 12 ? 'Q' : r === 13 ? 'K' : String(r);
+const num = (v, d) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
+const int = (v, d) => { const x = parseInt(v, 10); return Number.isFinite(x) ? x : d; };
+
+const LEVELS = {
+/* ---------------- 例題 2 ---------------- */
+myfun: {
+  eyebrow: 'STAGE 2｜基礎實戰', title: '例題 2：½ 等比級數總和 my_fun(int n)',
+  desc: '計算 Σ<sub>k=1</sub><sup>n</sup> 1/2<sup>k</sup> = 1/2 + 1/2<sup>2</sup> + … + 1/2<sup>n</sup>（使用 <code>&lt;math.h&gt;</code> 的 <code>pow(2, k)</code>）',
+  story: '這支程式把「接單、計算、出菜」全塞在 `main` 裡。先按「模擬執行測試」看看它在做什麼，n 越大總和會越接近多少？',
+  includes: ['#include <stdio.h>', '#include <math.h>'],
+  main: [
+    'int main() {',                       // 0
+    '    int n;',                          // 1
+    '    printf("請輸入項數 n：");',        // 2
+    '    scanf("%d", &n);',                // 3
+    '',                                    // 4
+    '    double sum = 0;',                 // 5
+    '    for (int k = 1; k <= n; k++) {',  // 6
+    '        sum += 1.0 / pow(2, k);',     // 7
+    '    }',                               // 8
+    '',                                    // 9
+    '    printf("總和 = %f\\n", sum);',    // 10
+    '    return 0;',                       // 11
+    '}'                                    // 12
+  ],
+  lineMsgs: [
+    ['int n;', '`int n;` 是外場用來「接單」的盤子（`scanf` 要把客人點的數字放進去），它要留在 `main`，不能搬進內場！請重新點選起終點。']
+  ],
+  finalMain: [
+    'int main() {',
+    '    int n;',
+    '@@    double output;',
+    '    printf("請輸入項數 n：");',
+    '    scanf("%d", &n);',
+    '',
+    '@@    output = my_fun(n);   // 訂單 n 交給內場，用 output 接住出菜',
+    '',
+    '@@    printf("總和 = %f\\n", output);',
+    '    return 0;',
+    '}'
+  ],
+  sim: {
+    fields: [{ k: 'n', label: 'n =', def: '5' }],
+    run(v) {
+      const n = int(v.n, 5); let sum = 0;
+      for (let k = 1; k <= n; k++) sum += 1 / Math.pow(2, k);
+      return '請輸入項數 n：' + n + '\n總和 = ' + sum.toFixed(6);
+    }
+  },
+  funcs: [{
+    name: 'my_fun', range: [5, 8], ui: false,
+    cutTask: '請點擊左側 `main` 中，要打包成 `my_fun` 的「**起始行**」與「**結束行**」（負責「累加等比級數」的那一段）。',
+    cutHint: '💡 提醒：`scanf`／`printf` 是外場的工作；裝結果的盤子要先歸零；`for` 迴圈要連結尾的 `}` 一起帶走。',
+    missStart: '漏掉了 `double sum = 0;`！內場要自己準備裝結果的盤子並歸零，不然 `sum` 一開始會是亂數垃圾值喔。請重新點選起終點。',
+    missEnd: '`for` 迴圈還沒圈完整！結尾的 `}` 也要一起帶走，不然廚房只搬了半個鍋子。請重新點選起終點。',
+    chips: ['n', 'sum', 'k', 'void'], inputs: ['n'], outputs: ['sum'],
+    chipMsgs: {
+      k: { in: '`k` 只是內場煮菜用的**免洗筷**（迴圈計數器），在 `for` 裡面自己宣告就好，不需要外場傳進來喔！請重試。', out: '`k` 跑完迴圈就丟掉了，外場要的是累加好的總和，不是免洗筷！請重試。' },
+      void: { in: '`my_fun` 需要知道要算幾項才能開工，有訂單就不能寫 `void`！請重試。', out: '這道菜有出菜（總和），回傳就不是 `void` 喔！請重試。' },
+      n: { out: '`n` 是客人點的項數，是要「傳進來」的訂單（Input），不是出菜結果！請重試。' },
+      sum: { in: '`sum` 是內場自己從 0 開始累加的結果，外場不用提供；它是要端出去的菜（Output）！請重試。' }
+    },
+    missIn: '內場不知道要算幾項！記得把客人點的 `n` 放進「📥 Input」。請重試。',
+    missOut: '算好的總和要端出去給外場，記得把 `sum` 放進「📤 Output」。請重試。',
+    frame: {
+      ret: { opts: ['void', 'int', 'double'], ans: 'double', hint: '回傳型態：出菜盤子 `sum` 是 `double`（有小數），回傳型態要跟它一致。' },
+      params: [{ name: 'n', opts: ['void', 'int', 'double'], ans: 'int', hint: '參數型態：外場的 `n` 宣告成 `int`，參數型態要跟訂單一致。' }],
+      retVar: { opts: ['sum', 'k', 'n', NONE], ans: 'sum', hint: 'return：後面要放 Step 3 盤點出的 Output 變數 `sum`。' }
+    },
+    returnLine: 'return sum;',
+    callText: 'output = my_fun(n);',
+    calls: [
+      { t: 'output = my_fun(n);', ok: true },
+      { t: 'output = my_fun(int n);', why: '呼叫時**不能寫型態**！`int` 只出現在宣告與定義；呼叫時直接把變數 `n` 交出去就好。' },
+      { t: 'my_fun(n);', why: '內場辛苦煮好的菜（回傳值）沒有人接，直接被倒掉了！要用變數接住：`output = ...`。' },
+      { t: 'output = my_fun(k);', why: '外場根本沒有 `k`（那是內場的免洗筷），客人點的項數是 `n`。' }
+    ],
+    afterCall: '外場順手做了兩件事：宣告 `double output;` 來接菜，並把 `printf` 改印 `output`。因為 `sum` 已經搬進內場，外場看不到它了！',
+    proto: 'double my_fun(int);',
+    protos: [
+      { t: 'double my_fun(int);', ok: true },
+      { t: 'double my_fun(int)', why: '漏掉分號 `;`！原型宣告是一句完整的敘述，結尾一定要有分號。' },
+      { t: 'double my_fun(double);', why: '參數型態錯了！`n` 是 `int`，原型必須和定義一致：`(int)`。' }
+    ]
+  }]
+},
+
+/* ---------------- 支線 A：WHR ---------------- */
+whr: {
+  eyebrow: 'STAGE 3｜支線 A', title: '作業 2-6：腰臀比（WHR）健康判斷 checkWHR',
+  desc: 'WHR = 腰圍 ÷ 臀圍；女性 &lt; 0.85、男性 &lt; 0.90 為正常（回傳 <code>1</code>），否則過高（回傳 <code>0</code>）。',
+  story: '原始程式在 `main` 裡接單（性別、腰圍、臀圍）、計算 WHR、判斷正不正常，再印出結果。先模擬執行看看！',
+  includes: ['#include <stdio.h>'],
+  main: [
+    'int main() {',                                       // 0
+    '    int gender, waist, hip;',                         // 1
+    '    printf("請輸入性別（1=男, 0=女）：");',            // 2
+    '    scanf("%d", &gender);',                           // 3
+    '    printf("請輸入腰圍與臀圍（公分）：");',            // 4
+    '    scanf("%d %d", &waist, &hip);',                   // 5
+    '',                                                    // 6
+    '    float whr = (float)waist / hip;',                 // 7
+    '    int is_normal;',                                  // 8
+    '    if (gender == 0 && whr < 0.85) {        // 女性標準', // 9
+    '        is_normal = 1;',                              // 10
+    '    } else if (gender == 1 && whr < 0.90) { // 男性標準', // 11
+    '        is_normal = 1;',                              // 12
+    '    } else {',                                        // 13
+    '        is_normal = 0;',                              // 14
+    '    }',                                               // 15
+    '',                                                    // 16
+    '    if (is_normal == 1)',                             // 17
+    '        printf("腰臀比正常，繼續保持！\\n");',         // 18
+    '    else',                                            // 19
+    '        printf("腰臀比過高，要多注意喔！\\n");',       // 20
+    '    return 0;',                                       // 21
+    '}'                                                    // 22
+  ],
+  lineMsgs: [
+    ['int gender, waist, hip;', '`int gender, waist, hip;` 是外場準備「接單」的盤子，`scanf` 要用，必須留在 `main`！請重新點選起終點。'],
+    ['is_normal == 1', '`if (is_normal == 1)` 是外場根據結果決定「要說哪句話」，屬於出菜（報答案）的工作，要留在 `main`！請重新點選起終點。']
+  ],
+  finalMain: [
+    'int main() {',
+    '    int gender, waist, hip;',
+    '    printf("請輸入性別（1=男, 0=女）：");',
+    '    scanf("%d", &gender);',
+    '    printf("請輸入腰圍與臀圍（公分）：");',
+    '    scanf("%d %d", &waist, &hip);',
+    '',
+    '@@    int output = checkWHR(gender, waist, hip);',
+    '',
+    '@@    if (output == 1)',
+    '        printf("腰臀比正常，繼續保持！\\n");',
+    '    else',
+    '        printf("腰臀比過高，要多注意喔！\\n");',
+    '    return 0;',
+    '}'
+  ],
+  sim: {
+    fields: [
+      { k: 'g', label: '性別', type: 'select', opts: [['0', '0（女）'], ['1', '1（男）']], def: '0' },
+      { k: 'w', label: '腰圍', def: '72' },
+      { k: 'h', label: '臀圍', def: '95' }
+    ],
+    run(v) {
+      const g = int(v.g, 0), w = int(v.w, 72), h = int(v.h, 95);
+      if (h === 0) return '請輸入性別（1=男, 0=女）：' + g + '\n請輸入腰圍與臀圍（公分）：' + w + ' ' + h + '\n⚠️ 臀圍為 0 會發生除以零，真實程式要記得防呆！';
+      const whr = Math.fround(w / h);
+      const ok = (g === 0 && whr < 0.85) || (g === 1 && whr < 0.90);
+      return '請輸入性別（1=男, 0=女）：' + g + '\n請輸入腰圍與臀圍（公分）：' + w + ' ' + h + '\n' +
+        (ok ? '腰臀比正常，繼續保持！' : '腰臀比過高，要多注意喔！') + '\n\n（教練偷偷告訴你：WHR ≈ ' + whr.toFixed(3) + '）';
+    }
+  },
+  funcs: [{
+    name: 'checkWHR', range: [7, 15], ui: false,
+    cutTask: '請點擊左側 `main` 中，要打包成 `checkWHR` 的「**起始行**」與「**結束行**」（負責「計算 WHR 並判斷是否正常」的那一段）。',
+    cutHint: '💡 提醒：`scanf`／`printf` 是外場的工作；計算 `whr` 開始、到整個 `if-else` 的結尾 `}` 為止。',
+    missStart: '起點太晚了！`float whr = ...` 的計算與 `int is_normal;` 的備料都是內場工作，要從計算 WHR 那行開始圈。請重新點選起終點。',
+    missEnd: '`if-else` 判斷還沒圈完整！要一直圈到最後的 `}`，三種情況（女性／男性／其他）都要帶走。請重新點選起終點。',
+    chips: ['gender', 'waist', 'hip', 'is_normal', 'whr', 'void'], inputs: ['gender', 'waist', 'hip'], outputs: ['is_normal'],
+    chipMsgs: {
+      whr: { in: '`whr` 是內場用「腰圍 ÷ 臀圍」自己算出來的中間值（半成品），外場不需要提供！請重試。', out: '外場最後要報的是「正常／過高」的判斷 `is_normal`，`whr` 只是內場的半成品。請重試。' },
+      void: { in: '這個函式需要性別、腰圍、臀圍三份訂單，不是 `void`！請重試。', out: '函式要回報 1 或 0 的判斷結果，有出菜就不是 `void`！請重試。' },
+      gender: { out: '`gender` 是客人提供的資料（訂單），應該放「📥 Input」！請重試。' },
+      waist: { out: '`waist` 是客人提供的資料（訂單），應該放「📥 Input」！請重試。' },
+      hip: { out: '`hip` 是客人提供的資料（訂單），應該放「📥 Input」！請重試。' },
+      is_normal: { in: '`is_normal` 是內場判斷完才產生的結果，是要端出去的菜（Output）！請重試。' }
+    },
+    missIn: '訂單不完整！判斷腰臀比需要 `gender`、`waist`、`hip` 三樣食材，缺一不可。請重試。',
+    missOut: '判斷結果 `is_normal` 要端出去，請放進「📤 Output」。請重試。',
+    frame: {
+      ret: { opts: ['void', 'int', 'float'], ans: 'int', hint: '回傳型態：`is_normal` 是 `int`（1 或 0），回傳型態要跟它一致。' },
+      params: [
+        { name: 'gender', opts: ['int', 'float', 'double'], ans: 'int', hint: '`gender` 在外場宣告成 `int`，參數型態要一致。' },
+        { name: 'waist', opts: ['int', 'float', 'double'], ans: 'int', hint: '`waist` 在外場宣告成 `int`，參數型態要一致。' },
+        { name: 'hip', opts: ['int', 'float', 'double'], ans: 'int', hint: '`hip` 在外場宣告成 `int`，參數型態要一致。' }
+      ],
+      retVar: { opts: ['is_normal', 'whr', 'gender', NONE], ans: 'is_normal', hint: 'return：要端出去的是 Step 3 的 Output `is_normal`。' }
+    },
+    returnLine: 'return is_normal;',
+    callText: 'int output = checkWHR(gender, waist, hip);',
+    calls: [
+      { t: 'int output = checkWHR(gender, waist, hip);', ok: true },
+      { t: 'int output = checkWHR(int gender, int waist, int hip);', why: '呼叫時**不能寫型態**！型態只出現在宣告與定義；呼叫時直接傳變數。' },
+      { t: 'checkWHR(gender, waist, hip);', why: '判斷結果沒有人接，外場等一下就不知道要說「正常」還是「過高」了！要用 `output` 接住。' },
+      { t: 'int output = checkWHR(waist, hip, gender);', why: '參數**順序**錯了！C 語言是按照「位置」對應參數，不是看名字，要照定義的順序 `(gender, waist, hip)` 傳。' }
+    ],
+    afterCall: '原本外場的 `if (is_normal == 1)` 改成 `if (output == 1)`：`is_normal` 已經住進內場，外場只認得接回來的 `output`。',
+    proto: 'int checkWHR(int, int, int);',
+    protos: [
+      { t: 'int checkWHR(int, int, int);', ok: true },
+      { t: 'int checkWHR(int, int, int)', why: '漏掉分號 `;`！原型宣告結尾一定要有分號。' },
+      { t: 'int checkWHR(float, float, float);', why: '參數型態錯了！三個參數在定義中都是 `int`，原型必須一致。' }
+    ]
+  }]
+},
+
+/* ---------------- 支線 B：骰子 ---------------- */
+dice: {
+  eyebrow: 'STAGE 3｜支線 B', title: '作業 5-1：東大門的骰子遊戲 playOneGame',
+  desc: '一個平行宇宙丟 5 顆骰子，點數總和為 9、10、24、25、26 就拿到玩具（回傳 <code>1</code>），否則 <code>0</code>。跑 10000 個平行宇宙估計中獎機率！',
+  story: '外層 `for` 跑 10000 個平行宇宙，內層丟 5 顆骰子判斷有沒有中獎。注意：「玩一場」需要外場給什麼資料嗎？',
+  includes: ['#include <stdio.h>', '#include <stdlib.h>', '#include <time.h>'],
+  main: [
+    'int main() {',                                                    // 0
+    '    srand(time(NULL));',                                           // 1
+    '    int win_count = 0;',                                           // 2
+    '    for (int i = 0; i < 10000; i++) {   // 10000 個平行宇宙',       // 3
+    '        int dice_sum = 0;',                                        // 4
+    '        int get_toy = 0;',                                         // 5
+    '        for (int d = 0; d < 5; d++) {',                            // 6
+    '            int dice = rand() % 6 + 1;',                           // 7
+    '            dice_sum += dice;',                                    // 8
+    '        }',                                                        // 9
+    '        if (dice_sum == 9 || dice_sum == 10 || dice_sum == 24 ||', // 10
+    '            dice_sum == 25 || dice_sum == 26) {',                  // 11
+    '            get_toy = 1;',                                         // 12
+    '        }',                                                        // 13
+    '        win_count += get_toy;',                                    // 14
+    '    }',                                                            // 15
+    '    printf("10000 次中獎 %d 次，機率約 %.2f%%\\n", win_count, win_count / 100.0);', // 16
+    '    return 0;',                                                    // 17
+    '}'                                                                 // 18
+  ],
+  lineMsgs: [
+    ['srand(', '`srand(time(NULL));` 是開店前「只做一次」的洗牌設定。如果包進每場都會被呼叫的函式，每次都會重設亂數種子，結果會很不隨機！請重新點選起終點。'],
+    ['int win_count = 0;', '`win_count` 是外場的**記帳本**，累計 10000 場的結果，不屬於「一場」遊戲。請重新點選起終點。'],
+    ['for (int i', '外層 `for` 是外場在安排 10000 個平行宇宙；內場只負責「玩一場」，不要把整個迴圈搬進去！請重新點選起終點。'],
+    ['win_count += get_toy;', '`win_count += get_toy;` 是外場「把結果記到帳本上」的動作，不是玩一場遊戲的一部分。請重新點選起終點。']
+  ],
+  finalMain: [
+    'int main() {',
+    '    srand(time(NULL));',
+    '    int win_count = 0;',
+    '    for (int i = 0; i < 10000; i++) {   // 10000 個平行宇宙',
+    '@@        win_count += playOneGame();',
+    '    }',
+    '    printf("10000 次中獎 %d 次，機率約 %.2f%%\\n", win_count, win_count / 100.0);',
+    '    return 0;',
+    '}'
+  ],
+  sim: {
+    fields: [],
+    run() {
+      let win = 0; const lucky = new Set([9, 10, 24, 25, 26]);
+      for (let i = 0; i < 10000; i++) {
+        let s = 0; for (let d = 0; d < 5; d++) s += Math.floor(Math.random() * 6) + 1;
+        if (lucky.has(s)) win++;
+      }
+      return '10000 次中獎 ' + win + ' 次，機率約 ' + (win / 100).toFixed(2) + '%\n\n（教練補充：理論機率 = 597 / 7776 ≈ 7.68%，多按幾次看看！）';
+    }
+  },
+  funcs: [{
+    name: 'playOneGame', range: [4, 13], ui: false,
+    cutTask: '請點擊左側 `main` 中，要打包成 `playOneGame` 的「**起始行**」與「**結束行**」（剛好是「玩**一場**遊戲」的那一段）。',
+    cutHint: '💡 提醒：每一場都要重新歸零的備料、丟 5 顆骰子、判斷有沒有中獎，到 `if` 的結尾 `}` 為止。外層 10000 次迴圈與記帳是外場的事。',
+    missStart: '起點太晚了！`int dice_sum = 0;` 和 `int get_toy = 0;` 是每場新遊戲都要重新歸零的備料，屬於內場。請重新點選起終點。',
+    missEnd: '判斷還沒圈完整！`get_toy = 1;` 以及 `if` 結尾的 `}` 也要一起帶走。請重新點選起終點。',
+    chips: ['void', 'get_toy', 'dice_sum', 'dice', 'd', 'win_count'], inputs: ['void'], outputs: ['get_toy'],
+    chipMsgs: {
+      dice_sum: { in: '`dice_sum` 是內場自己從 0 開始加總的暫存盤子，不用外場給。請重試。', out: '`dice_sum` 只是中間的加總值，外場真正想知道的是「有沒有拿到玩具」。請重試。' },
+      dice: { in: '`dice` 是內場每丟一次骰子用的暫存變數，在內場自己宣告就好。請重試。', out: '`dice` 只是單顆骰子的點數，不是這場遊戲的結果。請重試。' },
+      d: { in: '`d` 只是內場丟骰子用的**免洗筷**（迴圈計數器），在 `for` 裡自己宣告就好，不需要外場傳進來喔！請重試。', out: '`d` 是免洗筷，用完就丟，不是出菜結果！請重試。' },
+      win_count: { in: '`win_count` 是外場的記帳本，累計 10000 場；內場只玩「一場」，用不到它。請重試。', out: '`win_count` 是外場自己累加的帳本，不是單場遊戲的結果。單場只回報有沒有中獎。請重試。' },
+      get_toy: { in: '`get_toy` 是玩完才知道的結果，是要端出去的菜（Output），不是訂單！請重試。' },
+      void: { out: '這場遊戲要回報「有沒有拿到玩具（1／0）」，有出菜就不是 `void`！請重試。' }
+    },
+    missIn: '玩一場遊戲不需要外場提供任何資料，但 C 語言要**明確寫上 `void`** 喔！請把 `void` 放進「📥 Input」。請重試。',
+    missOut: '記得把 `get_toy`（有沒有中獎）放進「📤 Output」端出去。請重試。',
+    frame: {
+      ret: { opts: ['void', 'int', 'double'], ans: 'int', hint: '回傳型態：`get_toy` 是 `int`（1 或 0），回傳型態要一致。' },
+      params: [{ name: '', opts: ['void', 'int', 'double'], ans: 'void', hint: '參數：Step 3 盤點出 Input 是 `void`（沒有訂單），括號裡就寫 `void`。' }],
+      retVar: { opts: ['get_toy', 'dice_sum', 'win_count', NONE], ans: 'get_toy', hint: 'return：要端出去的是 Step 3 的 Output `get_toy`。' }
+    },
+    returnLine: 'return get_toy;',
+    callText: 'win_count += playOneGame();',
+    calls: [
+      { t: 'win_count += playOneGame();', ok: true },
+      { t: 'win_count += playOneGame(void);', why: '`void` 只寫在函數**定義**和**原型宣告**裡；呼叫時括號留空 `()` 就好！' },
+      { t: 'playOneGame();', why: '這場遊戲玩完了，結果卻沒有記到帳本上，`win_count` 會永遠是 0！' },
+      { t: 'win_count += get_toy;', why: '`get_toy` 已經搬進內場，外場看不到它了！要「呼叫函式」才拿得到這場的結果。' }
+    ],
+    afterCall: '原本的 `win_count += get_toy;` 直接和呼叫合併成一行：`win_count += playOneGame();`。`get_toy` 現在是內場的私房變數了！',
+    proto: 'int playOneGame(void);',
+    protos: [
+      { t: 'int playOneGame(void);', ok: true },
+      { t: 'int playOneGame(void)', why: '漏掉分號 `;`！原型宣告結尾一定要有分號。' },
+      { t: 'void playOneGame(int);', why: '回傳型態和參數都錯了：要回傳 `int`（get_toy），而且沒有 Input 時要寫 `void`。' }
+    ]
+  }]
+},
+
+/* ---------------- 挑戰關：撲克牌 ---------------- */
+poker: {
+  eyebrow: 'STAGE 4｜最終大魔王', title: '作業 4-1：撲克牌 UI（一程式，兩個子函式）',
+  desc: '輸入 1~52 的牌號，算出花色 <code>suit = (card-1)/13</code> 與點數 <code>rank = (card-1)%13+1</code>，再用兩個 <code>switch</code> 印出來。這次要連續打包兩個 <b>UI 函式</b>（回傳 <code>void</code>）！',
+  story: '這題有兩個 `switch` 區塊，各自只負責「把編號印成文字」。這種專職畫畫面的函式叫做 **UI 函式**：裡面可以 `printf`，但不回傳任何值（`void`）。',
+  includes: ['#include <stdio.h>'],
+  main: [
+    'int main() {',                              // 0
+    '    int card, suit, rank;',                  // 1
+    '    printf("請輸入 1~52 的牌號：");',         // 2
+    '    scanf("%d", &card);',                    // 3
+    '    suit = (card - 1) / 13;       // 0~3',   // 4
+    '    rank = (card - 1) % 13 + 1;   // 1~13',  // 5
+    '    printf("這張牌是：");',                   // 6
+    '    switch (suit) {',                        // 7
+    '        case 0: printf("黑桃"); break;',      // 8
+    '        case 1: printf("紅心"); break;',      // 9
+    '        case 2: printf("方塊"); break;',      // 10
+    '        case 3: printf("梅花"); break;',      // 11
+    '    }',                                      // 12
+    '    switch (rank) {',                        // 13
+    '        case 1:  printf("A"); break;',        // 14
+    '        case 11: printf("J"); break;',        // 15
+    '        case 12: printf("Q"); break;',        // 16
+    '        case 13: printf("K"); break;',        // 17
+    '        default: printf("%d", rank); break;', // 18
+    '    }',                                      // 19
+    '    printf("\\n");',                         // 20
+    '    return 0;',                              // 21
+    '}'                                           // 22
+  ],
+  lineMsgs: [
+    ['int card, suit, rank;', '`int card, suit, rank;` 是外場的盤子宣告，要留在 `main`！請重新點選起終點。'],
+    ['suit = (card', '這行是外場先把牌號換算成花色編號，再把 `suit` 當訂單交給 UI 函式；UI 函式只負責「把編號印成文字」。請重新點選起終點。'],
+    ['rank = (card', '這行是外場先把牌號換算成點數，再把 `rank` 當訂單交出去；UI 函式只負責「印出來」。請重新點選起終點。'],
+    ['這張牌是', '`printf("這張牌是：");` 是外場對客人說的開場白，不是花色畫面的一部分喔！請重新點選起終點。'],
+    ['printf("\\n");', '最後的換行是外場的收尾動作，不屬於點數 UI 區塊。請重新點選起終點。']
+  ],
+  finalMain: [
+    'int main() {',
+    '    int card, suit, rank;',
+    '    printf("請輸入 1~52 的牌號：");',
+    '    scanf("%d", &card);',
+    '    suit = (card - 1) / 13;       // 0~3',
+    '    rank = (card - 1) % 13 + 1;   // 1~13',
+    '    printf("這張牌是：");',
+    '@@    printSuit(suit);',
+    '@@    printRank(rank);',
+    '    printf("\\n");',
+    '    return 0;',
+    '}'
+  ],
+  sim: {
+    fields: [{ k: 'card', label: 'card =', def: '37' }],
+    run(v) {
+      const card = int(v.card, 37);
+      const suit = Math.trunc((card - 1) / 13), rank = ((card - 1) % 13) + 1;
+      let s = '請輸入 1~52 的牌號：' + card + '\n這張牌是：';
+      s += (suit >= 0 && suit <= 3 ? SUIT_NAMES[suit] : '') + (card >= 1 ? RANK_NAME(rank) : String(rank));
+      if (card < 1 || card > 52) s += '\n\n（⚠️ 原程式沒有檢查範圍，輸入 1~52 才有意義喔！）';
+      else s += '\n\n（suit = ' + suit + '，rank = ' + rank + '）';
+      return s;
+    }
+  },
+  funcs: [{
+    name: 'printSuit', range: [7, 12], ui: true, label: '子函式 1：花色區塊',
+    cutTask: '【子函式 1／2】請點擊左側 `main` 中，要打包成 `printSuit` 的「**起始行**」與「**結束行**」（印出**花色**的 `switch` 區塊）。',
+    cutHint: '💡 這是 UI 函式，區塊裡的 `printf` 是允許的！但只圈 `switch (suit)` 這一整塊（含結尾 `}`）。',
+    missStart: '起點不對！要從 `switch (suit) {` 這行開始圈，整個 switch 才完整。請重新點選起終點。',
+    missEnd: '`switch (suit)` 還沒圈完整！四個 `case` 和結尾的 `}` 都要帶走。請重新點選起終點。',
+    chips: ['suit', 'void', 'card', 'rank'], inputs: ['suit'], outputs: ['void'],
+    chipMsgs: {
+      card: { in: '`card` 已經被外場換算成花色編號了，`printSuit` 只需要 `suit`（0~3）。請重試。', out: 'UI 函式只負責印字，不回傳任何東西，`card` 也不是它的結果。請重試。' },
+      rank: { in: '`rank` 是點數，是另一個子函式 `printRank` 的訂單喔！請重試。', out: '`rank` 不是 `printSuit` 的結果，UI 函式不回傳值。請重試。' },
+      suit: { out: '`suit` 是要「傳進來」讓內場決定印哪個花色的訂單，不是回傳結果！請重試。' },
+      void: { in: '`printSuit` 需要知道是哪個花色，有訂單 `suit`，所以 Input 不是 `void`！請重試。' }
+    },
+    missIn: '內場不知道要印哪個花色！把 `suit` 放進「📥 Input」。請重試。',
+    missOut: 'UI 函式只負責把字印到螢幕上，**不回傳任何值**，Output 要放 `void`！請重試。',
+    frame: {
+      ret: { opts: ['void', 'int', 'char'], ans: 'void', hint: '回傳型態：UI 函式沒有出菜（Step 3 的 Output 是 `void`），回傳型態寫 `void`。' },
+      params: [{ name: 'suit', opts: ['void', 'int', 'double'], ans: 'int', hint: '參數型態：`suit` 在外場宣告成 `int`。' }],
+      retVar: { opts: [NONE, 'suit', 'card'], ans: NONE, hint: 'return：`void` 函式沒有菜要端，不需要 `return 變數;`，選「無（省略）」。' }
+    },
+    returnLine: null,
+    callText: 'printSuit(suit);',
+    calls: [
+      { t: 'printSuit(suit);', ok: true },
+      { t: 'void printSuit(int suit);', why: '這是宣告／定義的寫法！呼叫時**不寫型態**，直接 `printSuit(suit);`。' },
+      { t: 'suit = printSuit(suit);', why: '`printSuit` 是 `void` 函式，不會出菜（沒有回傳值），不能拿變數去接！' },
+      { t: 'printSuit(card);', why: '`printSuit` 要的是花色編號 0~3 的 `suit`；傳 `card`（1~52）會印錯花色！' }
+    ],
+    afterCall: '花色區塊變成一行呼叫了！接下來打包**子函式 2：點數區塊** `switch (rank)`。',
+    proto: 'void printSuit(int);',
+    protos: [
+      { t: 'void printSuit(int);', ok: true },
+      { t: 'void printSuit(int)', why: '漏掉分號 `;`！原型宣告結尾一定要有分號。' },
+      { t: 'int printSuit(void);', why: '`printSuit` 不回傳值（`void`），而且需要一個 `int` 參數 `suit`，兩個都寫反了！' }
+    ]
+  }, {
+    name: 'printRank', range: [13, 19], ui: true, label: '子函式 2：點數區塊',
+    cutTask: '【子函式 2／2】請點擊左側 `main` 中，要打包成 `printRank` 的「**起始行**」與「**結束行**」（印出**點數**的 `switch` 區塊）。',
+    cutHint: '💡 同樣是 UI 函式：只圈 `switch (rank)` 這一整塊（含 `default` 與結尾 `}`）。',
+    missStart: '起點不對！要從 `switch (rank) {` 這行開始圈。請重新點選起終點。',
+    missEnd: '`switch (rank)` 還沒圈完整！`default` 與結尾的 `}` 都要帶走，不然 2~10 會印不出來。請重新點選起終點。',
+    chips: ['rank', 'void', 'card', 'suit'], inputs: ['rank'], outputs: ['void'],
+    chipMsgs: {
+      card: { in: '`card` 已經被外場換算成點數了，`printRank` 只需要 `rank`（1~13）。請重試。', out: 'UI 函式不回傳任何東西，`card` 不是它的結果。請重試。' },
+      suit: { in: '`suit` 是花色，是 `printSuit` 的訂單，跟點數無關！請重試。', out: '`suit` 不是 `printRank` 的結果，UI 函式不回傳值。請重試。' },
+      rank: { out: '`rank` 是要「傳進來」決定印哪個點數的訂單，不是回傳結果！請重試。' },
+      void: { in: '`printRank` 需要知道點數，有訂單 `rank`，所以 Input 不是 `void`！請重試。' }
+    },
+    missIn: '內場不知道要印哪個點數！把 `rank` 放進「📥 Input」。請重試。',
+    missOut: 'UI 函式不回傳任何值，Output 要放 `void`！請重試。',
+    frame: {
+      ret: { opts: ['void', 'int', 'char'], ans: 'void', hint: '回傳型態：UI 函式不出菜，寫 `void`。' },
+      params: [{ name: 'rank', opts: ['void', 'int', 'double'], ans: 'int', hint: '參數型態：`rank` 在外場宣告成 `int`。' }],
+      retVar: { opts: [NONE, 'rank', 'card'], ans: NONE, hint: 'return：`void` 函式不需要 `return 變數;`，選「無（省略）」。' }
+    },
+    returnLine: null,
+    callText: 'printRank(rank);',
+    calls: [
+      { t: 'printRank(rank);', ok: true },
+      { t: 'printRank(int rank);', why: '呼叫時**不寫型態**！直接把變數 `rank` 傳進去。' },
+      { t: 'rank = printRank(rank);', why: '`printRank` 是 `void` 函式，沒有回傳值可以接！' },
+      { t: 'printRank(suit);', why: '點數函式要的是 `rank`，傳 `suit` 會印出錯誤的點數！' }
+    ],
+    afterCall: '兩個 UI 函式都打包好了，`main` 變得超清爽：算完編號 → 呼叫兩個 UI 函式 → 換行收尾。',
+    proto: 'void printRank(int);',
+    protos: [
+      { t: 'void printRank(int);', ok: true },
+      { t: 'void printRank(int)', why: '漏掉分號 `;`！原型宣告結尾一定要有分號。' },
+      { t: 'void printRank(double);', why: '參數型態錯了！`rank` 是 `int`，原型要和定義一致。' }
+    ]
+  }]
+}
+};
+Object.values(LEVELS).forEach(L => L.funcs.forEach(f => { f.main = L.main; }));
+
+const STAGES = [
+  { id: 'warm', icon: '🧭', label: '暖身導覽', sub: '範例 0：sinc(x)' },
+  { id: 'myfun', icon: '🔁', label: '基礎實戰', sub: '例題 2：my_fun' },
+  { id: 'branch', icon: '🔀', label: '支線二選一', sub: 'WHR／骰子' },
+  { id: 'poker', icon: '🃏', label: '最終大魔王', sub: '撲克牌 UI' }
+];
+const BADGES = {
+  warm: { icon: '🧭', name: '函式導覽員' },
+  myfun: { icon: '🥉', name: '等比級數主廚' },
+  whr: { icon: '🩺', name: '健康判官' },
+  dice: { icon: '🎲', name: '東大門玩具獵人' },
+  poker: { icon: '🃏', name: '撲克牌 UI 大師' }
+};
+
+/* =========================================================
+ * 2. 全域狀態
+ * ========================================================= */
+const STORE_KEY = 'c-func-coach-v1';
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; } },
+  set(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e) {} }
+};
+const saved = store.get();
+const app = { stage: 0, completed: saved.completed || {}, branchCur: null, warmI: 0, warmTimer: null, warmSim: '', levels: {} };
+function persist() { store.set({ completed: app.completed }); }
+function stageDone(id) { return id === 'branch' ? !!(app.completed.whr || app.completed.dice) : !!app.completed[id]; }
+function stageUnlocked(k) { return k === 0 || stageDone(STAGES[k - 1].id); }
+function stageOfLevel(key) { return key === 'whr' || key === 'dice' ? 2 : STAGES.findIndex(s => s.id === key); }
+
+function freshState(key) {
+  const n = LEVELS[key].funcs.length;
+  return { f: 0, step: 1, s: null, chips: {}, chipOrder: [], sel: null, frame: {}, frameBad: [],
+    moved: Array(n).fill(false), called: Array(n).fill(false), protoDone: Array(n).fill(false), protoIdx: 0,
+    order: [], tried: [], fb: null, simVals: {}, simOut: '', blockSel: false, justMoved: false, done: false };
+}
+function lvState(key) { if (!app.levels[key]) app.levels[key] = freshState(key); return app.levels[key]; }
+
+/* =========================================================
+ * 3. 共用渲染
+ * ========================================================= */
+function renderCode(lines, opt = {}) {
+  let h = '<div class="code">', n = 0, inCut = false;
+  lines.forEach(o => {
+    const isCut = o.grp === 'cut';
+    if (isCut && !inCut) {
+      h += '<div class="cut-wrap' + (opt.drag ? ' draggable' + (opt.picked ? ' picked' : '') : '') + '"' + (opt.drag ? ' id="cutBlock" role="button" tabindex="0" aria-label="要搬移的程式碼區塊"' : '') + '>' +
+        '<span class="tag">' + (opt.drag ? (opt.picked ? '✅ 已選取，點右邊 { } 放置' : '✋ 按住拖到右邊內場｜或點一下選取') : '✂️ 要打包進內場的區塊') + '</span>';
+      inCut = true;
+    }
+    if (!isCut && inCut) { h += '</div>'; inCut = false; }
+    n++;
+    const tx = o.slot
+      ? esc(o.ind) + '<span class="slot-pill">🔔 待呼叫空位：Step 6 要在這裡呼叫 ' + esc(o.name) + '()</span>'
+      : (o.t === '' ? ' ' : hl(o.t));
+    h += '<div class="ln ' + (o.c || '') + '"' + (o.idx != null ? ' data-i="' + o.idx + '"' : '') + '><span class="no">' + n + '</span><span class="tx">' + tx + '</span></div>';
+  });
+  if (inCut) h += '</div>';
+  return h + '</div>';
+}
+
+function fbHTML(fb) {
+  if (!fb) return '';
+  const t = fb.type === 'err' ? '⚠️ 注意！' : '✅ 太棒了！';
+  const h = '<div class="fb ' + fb.type + (fb.fresh ? ' shake' : '') + '" role="alert"><div class="fb-t">' + (fb.title || t) + '</div>' + fb.html + '</div>';
+  fb.fresh = false;
+  return h;
+}
+
+function simHTML(sim, vals, out, idPrefix) {
+  const fields = sim.fields.map(fd => {
+    const v = vals[fd.k] != null ? vals[fd.k] : fd.def;
+    if (fd.type === 'select') return '<label>' + esc(fd.label) + '<select data-sim="' + fd.k + '">' + fd.opts.map(o => '<option value="' + o[0] + '"' + (o[0] === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+    return '<label>' + esc(fd.label) + '<input type="number" data-sim="' + fd.k + '" value="' + esc(v) + '"></label>';
+  }).join('');
+  return '<div class="sim"><h4>🖥️ 模擬執行測試</h4><div class="sim-f">' + fields +
+    '<button class="btn sm" id="' + idPrefix + 'Run">▶ 執行</button></div>' +
+    '<pre class="console">' + (out ? esc(out) : '<span class="p">$</span> （按下「執行」看看程式的輸入與輸出）') + '</pre></div>';
+}
+function bindSim(sim, vals, idPrefix, onOut) {
+  const btn = $('#' + idPrefix + 'Run'); if (!btn) return;
+  $$('[data-sim]').forEach(inp => inp.addEventListener('input', () => { vals[inp.dataset.sim] = inp.value; }));
+  btn.onclick = () => {
+    $$('[data-sim]').forEach(inp => { vals[inp.dataset.sim] = inp.value; });
+    const v = {}; sim.fields.forEach(fd => { v[fd.k] = vals[fd.k] != null ? vals[fd.k] : fd.def; });
+    onOut(sim.run(v));
+  };
+}
+
+function stepPills(cur, doneAll, subLabel) {
+  return '<div class="steps">' + STEP_NAMES.map((nm, i) => {
+    const s = i + 1, cls = doneAll || s < cur ? 'ok' : s === cur ? 'cur' : '';
+    return '<span class="spill ' + cls + '">' + (cls === 'ok' ? '✔ ' : '') + 'Step ' + s + '｜' + nm + '</span>';
+  }).join('') + (subLabel ? '<span class="spill cur" style="background:var(--blue)">' + esc(subLabel) + '</span>' : '') + '</div>';
+}
+
+/* =========================================================
+ * 4. 導覽列與頁面切換
+ * ========================================================= */
+function renderNav() {
+  const nav = $('#nav');
+  nav.innerHTML = STAGES.map((s, k) => {
+    const un = stageUnlocked(k), dn = stageDone(s.id);
+    return '<button class="nb' + (k === app.stage ? ' on' : '') + (un ? '' : ' lock') + '" data-k="' + k + '"' + (un ? '' : ' aria-disabled="true"') + '>' +
+      '<span class="nb-i">' + (un ? s.icon : '🔒') + '</span><span><b>關卡 ' + (k + 1) + '｜' + s.label + '</b><small>' + s.sub + '</small></span>' + (dn ? '<span class="ck">✅</span>' : '') + '</button>';
+  }).join('<span class="nav-arrow">›</span>');
+  $$('.nb', nav).forEach(b => b.onclick = () => {
+    const k = +b.dataset.k;
+    if (!stageUnlocked(k)) { toast('🔒 請先完成前一關，才能解鎖這一關喔！'); return; }
+    goStage(k);
+  });
+  const got = Object.keys(BADGES).filter(k => app.completed[k]);
+  $('#badges').innerHTML = got.length ? got.map(k => '<span title="' + BADGES[k].name + '">' + BADGES[k].icon + '</span>').join('') : '<small>🏅 過關徽章會出現在這裡</small>';
+  const doneN = STAGES.filter(s => stageDone(s.id)).length;
+  $('#progBar').style.width = (doneN / STAGES.length * 100) + '%';
+}
+
+function stopWarm() { if (app.warmTimer) { clearInterval(app.warmTimer); app.warmTimer = null; } }
+function goStage(k) { stopWarm(); app.stage = k; render(); window.scrollTo({ top: 0 }); }
+
+function render() {
+  renderNav();
+  const id = STAGES[app.stage].id;
+  if (id === 'warm') renderWarm();
+  else if (id === 'branch') { if (app.branchCur) renderLevel(app.branchCur); else renderPicker(); }
+  else renderLevel(id);
+}
+
+/* =========================================================
+ * 5. 暖身導覽：sinc(x)
+ * ========================================================= */
+const WARM = [
+  { t: 'Step 1：檢視原始 main', n: '所有工作都擠在 `main` 裡：接單（`scanf`）、計算 `sin(x) / x`、出菜（`printf`）全部一手包辦。藍色是外場該做的事，等一下我們要把「計算」外包給內場。' },
+  { t: 'Step 2：圈選要切出的區塊', n: '找出「純計算」的那一行：`output = sin(x) / x;`，用奶茶色虛線框起來。`scanf` 與 `printf` 是外場工作，絕對不能圈進來。' },
+  { t: 'Step 3：盤點 Input 與 Output', n: '內場需要什麼食材才能開工？→ `x`（訂單／參數）。做完要端出什麼？→ `output`（出菜／回傳值）。' },
+  { t: 'Step 4：建立函數框架', n: '回傳型態＝Output 的型態 `double`；參數＝Input 的型態與名字 `double x`；最後一行 `return output;` 把菜端出去。' },
+  { t: 'Step 5：搬移內部功能', n: '把奶茶色區塊整個搬進內場的 `{ }`。內場要自己準備盤子 `double output;`。外場原地留下一個閃爍的「待呼叫空位」。' },
+  { t: 'Step 6：回到 main 呼叫函數', n: '外場在空位寫下 `output = sinc(x);`：把訂單 `x` 交給內場，再用 `output` 接住端回來的菜。呼叫時**不寫型態**！' },
+  { t: 'Step 7：補上函數原型宣告', n: 'C 編譯器由上往下讀，`main` 用到 `sinc` 之前要先「掛菜單」：`double sinc(double);`（記得分號）。完成！整支程式可以編譯了 🎉' }
+];
+const SINC_SIM = {
+  fields: [{ k: 'x', label: 'x =', def: '1.0' }],
+  run(v) {
+    const x = num(v.x, 1); const y = Math.sin(x) / x;
+    return '請輸入 x（弧度）：' + x + '\nsinc(' + x.toFixed(3) + ') = ' + (Number.isNaN(y) ? '-nan' : y.toFixed(6)) +
+      (x === 0 ? '\n\n（x = 0 時 0/0 沒有定義，數學上 sinc(0) 定義為 1，可以想想看函式要怎麼處理！）' : '');
+  }
+};
+const SINC_VALS = {};
+
+function warmMain(i) {
+  const L = [{ t: '#include <stdio.h>' }, { t: '#include <math.h>' }, { t: '' }];
+  if (i >= 6) L.push({ t: '// 函數原型宣告區' }, { t: 'double sinc(double);', c: 'new flyin' });
+  else L.push({ t: '// 函數原型宣告區（Step 7 再補）', c: 'dim' });
+  L.push({ t: '' });
+  L.push({ t: 'int main() {' }, { t: '    double x, output;' });
+  L.push({ t: '    printf("請輸入 x（弧度）：");', c: i === 0 ? 'out-act' : '' });
+  L.push({ t: '    scanf("%lf", &x);', c: i === 0 ? 'out-act' : '' });
+  if (i === 0) L.push({ t: '    output = sin(x) / x;' });
+  else if (i <= 3) L.push({ t: '    output = sin(x) / x;', grp: 'cut' });
+  else if (i === 4) L.push({ slot: true, ind: '    ', name: 'sinc' });
+  else L.push({ t: '    output = sinc(x);', c: 'new' + (i === 5 ? ' flyin' : '') });
+  L.push({ t: '    printf("sinc(%.3f) = %.6f\\n", x, output);', c: i === 0 ? 'out-act' : '' });
+  L.push({ t: '    return 0;' }, { t: '}' });
+  return L;
+}
+function warmKitchen(i) {
+  const io = '<div class="zones2"><div class="zone in static"><div class="zl">📥 Input（訂單）</div><span class="chip static">x</span></div>' +
+    '<div class="zone out static"><div class="zl">📤 Output（出菜）</div><span class="chip static">output</span></div></div>';
+  if (i === 0) return '<div class="fcard empty">🍳 內場目前空無一人……<br>外場服務生一個人又接單又下廚，忙翻了！</div>';
+  if (i === 1) return '<div class="fcard empty">🧾 準備把左邊奶茶色虛線框起來的「計算工作」外包給內場。</div>';
+  if (i === 2) return '<div class="fcard" style="padding:12px">' + io + '<p class="note" style="text-align:center;margin:8px 0 0">✋ <code>scanf</code>、<code>printf</code> 留在外場，不搬進來</p></div>';
+  if (i === 3) return '<div class="fcard"><div class="fc-h">🔧 函數框架（還是空的）</div>' +
+    renderCode([{ t: 'double sinc(double x) {' }, { t: '    // （等待 Step 5 把程式碼搬進來）', c: 'dim' }, { t: '    return output;' }, { t: '}' }]) + '</div>';
+  const anim = i === 4 ? ' new flyin' : '';
+  return '<div class="fcard"><div class="fc-h">👩‍🍳 sinc() ' + (i >= 6 ? '✅ 完成' : '') + '</div>' +
+    renderCode([{ t: 'double sinc(double x) {' }, { t: '    double output;', c: anim }, { t: '    output = sin(x) / x;', c: anim }, { t: '    return output;' }, { t: '}' }]) + '</div>';
+}
+function renderWarm() {
+  const i = app.warmI, w = WARM[i];
+  const playing = !!app.warmTimer;
+  let h = '<div class="lv-head"><div><div class="eyebrow">STAGE 1｜暖身導覽（不考試，看懂遊戲規則）</div>' +
+    '<h2>範例 0：<code>double sinc(double x)</code> 函數圖解導讀</h2>' +
+    '<p class="desc">sinc(x) = sin(x) / x 是訊號處理常見的函數。跟著 7 個步驟，看它怎麼從 <code>main</code> 一步步被切出來。</p></div></div>';
+  h += stepPills(i + 1, false);
+  h += '<div class="narr" key="' + i + '"><div class="narr-step">STEP ' + (i + 1) + ' / 7</div><h3>' + esc(w.t) + '</h3><p>' + md(w.n) + '</p>' +
+    '<div class="wctrl"><button class="btn ghost sm" id="wPrev"' + (i === 0 ? ' disabled' : '') + '>◀ 上一步</button>' +
+    '<button class="btn sm" id="wPlay">' + (playing ? '⏸ 暫停自動播放' : '⏯ 自動播放') + '</button>' +
+    '<button class="btn o sm" id="wNext"' + (i === 6 ? ' disabled' : '') + '>下一步 ▶</button>' +
+    (i === 6 ? '<button class="btn g sm" id="wDone">✅ 我看懂了！前往例題 2 →</button>' : '') +
+    '<div class="wdots">' + WARM.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '" data-k="' + k + '" title="Step ' + (k + 1) + '"></i>').join('') + '</div></div></div>';
+  h += '<div class="cols"><section class="panel main-p"><div class="panel-h">🧑‍🍳 外場 main（服務生：接單 + 出菜）</div>' + renderCode(warmMain(i)) + '</section>' +
+    '<div class="right"><section class="panel kit-p"><div class="panel-h">👩‍🍳 內場：自訂函數工作台</div><div class="kit-b">' + warmKitchen(i) + '</div></section>' +
+    '<section class="panel task-p"><div class="panel-h">🖥️ 試跑看看</div><div class="task-b">' + simHTML(SINC_SIM, SINC_VALS, app.warmSim, 'w') + '</div></section></div></div>';
+  $('#app').innerHTML = h;
+
+  const go = k => { app.warmI = Math.max(0, Math.min(6, k)); renderWarm(); };
+  $('#wPrev').onclick = () => { stopWarm(); go(i - 1); };
+  $('#wNext').onclick = () => { stopWarm(); go(i + 1); };
+  $$('.wdots i').forEach(d => d.onclick = () => { stopWarm(); go(+d.dataset.k); });
+  $('#wPlay').onclick = () => {
+    if (app.warmTimer) { stopWarm(); renderWarm(); return; }
+    if (app.warmI === 6) app.warmI = 0;
+    app.warmTimer = setInterval(() => {
+      if (STAGES[app.stage].id !== 'warm') { stopWarm(); return; }
+      if (app.warmI >= 6) { stopWarm(); renderWarm(); return; }
+      app.warmI++; renderWarm();
+    }, 4200);
+    renderWarm();
+  };
+  const done = $('#wDone'); if (done) done.onclick = () => { stopWarm(); completeLevel('warm'); };
+  bindSim(SINC_SIM, SINC_VALS, 'w', out => { app.warmSim = out; renderWarm(); });
+}
+
+/* =========================================================
+ * 6. 支線選擇
+ * ========================================================= */
+function renderPicker() {
+  const card = (key, icon, title, sig, pts) =>
+    '<button class="pcard" data-key="' + key + '"><div class="pi">' + icon + (app.completed[key] ? ' <small style="font-size:1rem">✅ 已完成</small>' : '') + '</div><h3>' + title + '</h3><div class="sig">' + esc(sig) + '</div><ul>' + pts.map(p => '<li>' + md(p) + '</li>').join('') + '</ul></button>';
+  $('#app').innerHTML = '<div class="lv-head"><div><div class="eyebrow">STAGE 3｜支線二選一</div><h2>挑一題生活應用來實戰！</h2><p class="desc">兩題任選一題完成即可解鎖最終大魔王；有餘力也歡迎兩題都挑戰，收集兩枚徽章 😎</p></div></div>' +
+    '<div class="pick-grid">' +
+    card('whr', '🩺', '選項 A：作業 2-6 腰臀比（WHR）健康判斷', 'int checkWHR(int gender, int waist, int hip)', ['練習「多個 Input 參數」的順序與型態', '回傳 `1`（正常）或 `0`（過高）的判斷結果']) +
+    card('dice', '🎲', '選項 B：作業 5-1 東大門的骰子遊戲', 'int playOneGame(void)', ['特別訓練「沒有 Input 要寫 `void`」', '把「玩一場」從 10000 個平行宇宙中切出來']) +
+    '</div>';
+  $$('.pcard').forEach(b => b.onclick = () => { app.branchCur = b.dataset.key; render(); window.scrollTo({ top: 0 }); });
+}
+
+/* =========================================================
+ * 7. 實戰關卡：Step 1 ~ Step 7
+ * ========================================================= */
+function sig(fn) {
+  const ps = fn.frame.params.map(p => p.name ? p.ans + ' ' + p.name : p.ans).join(', ');
+  return fn.frame.ret.ans + ' ' + fn.name + '(' + ps + ')';
+}
+function funcCodeLines(fn) {
+  const [a, b] = fn.range, base = indentOf(fn.main[a]).length;
+  const body = fn.main.slice(a, b + 1).map(t => t.trim() === '' ? '' : '    ' + t.slice(Math.min(base, indentOf(t).length)));
+  return [sig(fn) + ' {', ...body, ...(fn.returnLine ? ['    ' + fn.returnLine] : []), '}'];
+}
+function fullCode(L) {
+  return [...L.includes, '', '// ===== 函數原型宣告區 =====', ...L.funcs.map(f => f.proto), '',
+    '// ===== 外場：main =====', ...L.finalMain.map(t => t.replace(/^@@/, '')), '',
+    '// ===== 內場：自訂函數定義 =====', ...L.funcs.flatMap((f, j) => [...(j ? [''] : []), ...funcCodeLines(f)])].join('\n');
+}
+
+function mainView(L, st) {
+  if (st.called.every(Boolean)) return L.finalMain.map(t => t.startsWith('@@') ? { t: t.slice(2), c: 'new' } : { t });
+  const res = [];
+  for (let i = 0; i < L.main.length; i++) {
+    let handled = false;
+    for (let j = 0; j < L.funcs.length; j++) {
+      const [a, b] = L.funcs[j].range;
+      if (i < a || i > b) continue;
+      if (st.called[j]) { if (i === a) res.push({ t: indentOf(L.main[a]) + L.funcs[j].callText, c: 'new' }); handled = true; break; }
+      if (st.moved[j]) { if (i === a) res.push({ slot: true, ind: indentOf(L.main[a]), name: L.funcs[j].name }); handled = true; break; }
+      if (j === st.f && st.step >= 3) { res.push({ t: L.main[i], idx: i, grp: 'cut' }); handled = true; }
+      break;
+    }
+    if (handled) continue;
+    const o = { t: L.main[i], idx: i };
+    if (st.step === 2) o.c = 'pick' + (st.s === i ? ' sel-start' : '');
+    res.push(o);
+  }
+  return res;
+}
+function leftLines(L, st) {
+  const out = L.includes.map(t => ({ t }));
+  out.push({ t: '' });
+  if (st.step === 7 && !st.done) out.push({ t: '// 函數原型宣告區 ← 在這裡掛上菜單！', c: 'proto-target' });
+  else out.push({ t: '// 函數原型宣告區', c: st.step < 7 ? 'dim' : '' });
+  L.funcs.forEach((fn, j) => { if (st.protoDone[j]) out.push({ t: fn.proto, c: 'new' }); });
+  if (st.step < 7) out.push({ t: '// （Step 7 再回來補上函數原型宣告）', c: 'dim' });
+  out.push({ t: '' });
+  return out.concat(mainView(L, st));
+}
+
+function frameHTML(f, st) {
+  const sel = (k, opts) => '<select class="blank' + (st.frameBad.includes(k) ? ' bad' : '') + '" data-k="' + k + '" aria-label="填空">' +
+    '<option value="">？</option>' + opts.map(o => '<option value="' + esc(o) + '"' + (st.frame[k] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  const ps = f.frame.params.map((p, i) => sel('p' + i, p.opts) + (p.name ? ' <span class="vn">' + p.name + '</span>' : '')).join(', ');
+  return '<div class="frame">' + sel('ret', f.frame.ret.opts) + ' <span class="f">' + f.name + '</span>( ' + ps + ' ) {<br>' +
+    '&nbsp;&nbsp;&nbsp;&nbsp;<span class="c">// ...（Step 5 會把程式碼搬進來）</span><br>' +
+    '&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">return</span> ' + sel('rv', f.frame.retVar.opts) + ';<br>}</div>';
+}
+
+function ioSummary(f) {
+  return '<div class="io-sum"><span class="i">📥 ' + f.inputs.join(', ') + '</span><span class="o">📤 ' + f.outputs.join(', ') + '</span></div>';
+}
+
+function taskPanel(L, st) {
+  const f = L.funcs[st.f], step = st.done ? 7 : st.step;
+  let h = '<section class="panel task-p"><div class="panel-h">📋 任務｜Step ' + step + '：' + STEP_NAMES[step - 1] +
+    (L.funcs.length > 1 && st.step >= 2 && st.step <= 6 && !st.done ? '<span class="sub-tag">子函式 ' + (st.f + 1) + '／' + L.funcs.length + '：' + f.name + '</span>' : '') +
+    '</div><div class="task-b">';
+  if (st.done) {
+    const next = stageOfLevel(currentKey) + 1;
+    h += '<p>🎉 <b>本關完成！</b>完整可編譯的程式碼在下方，可以一鍵複製到 Dev-C++／VS Code 編譯試試看。</p>' +
+      '<div class="row">' + (next < STAGES.length ? '<button class="btn o" id="goNext">前往下一關 →</button>' : '<span>🏆 你已經打倒最終大魔王了！</span>') +
+      '<button class="btn ghost" id="jumpFinal">⬇ 看完整程式碼</button></div>';
+  } else if (st.step === 1) {
+    h += '<p>' + md(L.story) + '</p>' + simHTML(L.sim, st.simVals, st.simOut, 'lv') +
+      '<p class="note">👀 觀察：所有工作都塞在 <code>main</code> 裡。接下來要把「純計算／處理」的部分外包給內場' + (L.funcs.length > 1 ? '（這題要外包<b>兩次</b>！）' : '') + '。</p>' +
+      '<div class="row"><button class="btn o" id="goStep2">我準備好了，開始切出函式 →</button></div>';
+  } else if (st.step === 2) {
+    const sText = st.s != null ? '<code>' + esc(L.main[st.s].trim()) + '</code>' : '尚未選擇';
+    h += '<p>' + md(f.cutTask) + '</p>' +
+      '<div class="pickstat"><div class="' + (st.s == null ? 'on' : '') + '">① 起始行：' + sText + '</div><div class="' + (st.s != null ? 'on' : '') + '">② 結束行：' + (st.s != null ? '請點選…' : '—') + '</div></div>' +
+      '<p class="hint">' + md(f.cutHint) + '</p>' +
+      '<div class="row"><button class="btn ghost sm" id="clearSel">↺ 清除重選</button></div>';
+  } else if (st.step === 3) {
+    const chip = c => '<span class="chip' + (c === 'void' ? ' void' : '') + (st.sel === c ? ' sel' : '') + '" data-chip="' + c + '" role="button" tabindex="0">' + c + '</span>';
+    const inZone = z => st.chipOrder.filter(c => st.chips[c] === z).map(chip).join('');
+    const tgt = st.sel ? ' target' : '';
+    h += '<p>把變數膠囊<b>拖進</b>正確的區塊（或<b>先點膠囊、再點區塊</b>）。不屬於 Input／Output 的變數，就留在膠囊池裡。</p>' +
+      '<div class="zone pool' + tgt + '" data-drop="pool"><div class="zl">🫙 變數膠囊池</div>' + inZone('pool') + '</div>' +
+      '<div class="zones2"><div class="zone in' + tgt + '" data-drop="in"><div class="zl">📥 傳入參數（Input／訂單）</div>' + inZone('in') + '</div>' +
+      '<div class="zone out' + tgt + '" data-drop="out"><div class="zl">📤 回傳結果（Output／出菜）</div>' + inZone('out') + '</div></div>' +
+      '<div class="row"><button class="btn o" id="chk3">送出檢查</button><button class="btn ghost sm" id="reset3">全部收回</button></div>';
+  } else if (st.step === 4) {
+    h += '<p>依照 Step 3 的盤點結果，把內場函數框架的空格選好：<b>回傳值型態</b>、<b>參數型態</b>、<b>return 的變數</b>。</p>' + ioSummary(f) +
+      '<div style="margin-top:10px">' + frameHTML(f, st) + '</div>' +
+      '<div class="row"><button class="btn o" id="chk4">確認框架 🔒</button></div>';
+  } else if (st.step === 5) {
+    h += '<p>🪄 <b>儀式感時間！</b>用滑鼠（或手指）<b>按住左側奶茶色虛線區塊</b>，直接拖曳到下方內場函式的 <code>{ }</code> 放置區。</p>' +
+      '<p class="hint">📱 不方便拖曳？也可以<b>先點一下奶茶色區塊</b>，再<b>點內場的放置區</b>。</p>' +
+      (st.blockSel ? '<p style="color:var(--orange-d);font-weight:700">✅ 已選取區塊，請點下方內場的「放置區」！</p>' : '');
+  } else if (st.step === 6) {
+    if (!st.order.length) st.order = shuffle(f.calls.map((_, k) => k));
+    h += '<p>左側 <code>main</code> 留下了一個閃爍的空位。外場要怎麼把訂單交給內場、並接住出菜？請選出<b>唯一正確</b>的呼叫寫法：</p>' +
+      st.order.map((k, n) => '<button class="opt' + (st.tried.includes(k) ? ' wrong' : '') + '" data-opt="' + k + '"' + (st.tried.includes(k) ? ' disabled' : '') + '><span class="lbl">' + 'ABCD'[n] + '.</span>' + esc(f.calls[k].t) + '</button>').join('');
+  } else if (st.step === 7) {
+    const pf = L.funcs[st.protoIdx];
+    if (!st.order.length) st.order = shuffle(pf.protos.map((_, k) => k));
+    h += '<p>C 編譯器是<b>由上往下</b>讀程式的。<code>main</code> 呼叫 <code>' + pf.name + '</code> 時，如果編譯器還沒看過它就會抱怨（implicit declaration）。所以要在 <code>main</code> 上方的「函數原型宣告區」先<b>掛上菜單</b>' + (L.funcs.length > 1 ? '（第 ' + (st.protoIdx + 1) + '／' + L.funcs.length + ' 張）' : '') + '：</p>' +
+      st.order.map((k, n) => '<button class="opt' + (st.tried.includes(k) ? ' wrong' : '') + '" data-opt="' + k + '"' + (st.tried.includes(k) ? ' disabled' : '') + '><span class="lbl">' + 'ABC'[n] + '.</span>' + esc(pf.protos[k].t) + '</button>').join('');
+  }
+  h += fbHTML(st.fb);
+  return h + '</div></section>';
+}
+
+function kitchen(L, st) {
+  let h = '<section class="panel kit-p"><div class="panel-h">👩‍🍳 內場：自訂函數工作台</div><div class="kit-b">';
+  L.funcs.forEach((fn, j) => {
+    const title = '<div class="fc-h">👩‍🍳 ' + fn.name + '()' + (L.funcs.length > 1 ? '｜' + fn.label : '') + '</div>';
+    if (st.done || j < st.f || (j === st.f && st.moved[j])) {
+      const fresh = j === st.f && st.justMoved && !st.done;
+      const lines = funcCodeLines(fn).map((t, k, arr) => ({ t, c: fresh && k > 0 && k < arr.length - 1 - (fn.returnLine ? 1 : 0) ? 'new flyin' : '' }));
+      h += '<div class="fcard">' + title + renderCode(lines) + '</div>';
+    } else if (j === st.f) {
+      if (st.step <= 2) h += '<div class="fcard empty">🍳 內場正在等待外包的工作……<br><small>先在左邊圈出要切出來的區塊</small></div>';
+      else if (st.step === 3) h += '<div class="fcard empty">🧾 內場等你盤點：需要哪些訂單？要端出什麼菜？</div>';
+      else if (st.step === 4) h += '<div class="fcard empty">🔧 框架施工中：請在上方任務卡把空格選好' + ioSummary(fn) + '</div>';
+      else if (st.step === 5) {
+        h += '<div class="fcard">' + title + '<div class="code">' +
+          '<div class="ln new"><span class="no">1</span><span class="tx">' + hl(sig(fn) + ' {') + '</span></div>' +
+          '<div class="dropzone' + (st.blockSel ? ' ready' : '') + '" data-drop="kitchen" id="dropK" role="button" tabindex="0">⬇️ 把奶茶色區塊放進這裡（<span class="mono">{ }</span> 內部）</div>' +
+          (fn.returnLine ? '<div class="ln new"><span class="no">2</span><span class="tx">' + hl('    ' + fn.returnLine) + '</span></div>'
+            : '<div class="ln dim"><span class="no">2</span><span class="tx">    // void 函式不需要 return 變數</span></div>') +
+          '<div class="ln new"><span class="no">3</span><span class="tx">}</span></div></div></div>';
+      }
+    } else {
+      h += '<div class="fcard empty wait">⏳ 待打包：' + (fn.label || fn.name) + '</div>';
+    }
+  });
+  return h + '</div></section>';
+}
+
+function finalSection(L) {
+  const left = [...L.includes, '', '// ===== 函數原型宣告區 =====', ...L.funcs.map(f => f.proto), '', ...L.finalMain.map(t => t.replace(/^@@/, ''))].map(t => ({ t }));
+  const right = L.funcs.flatMap((f, j) => [...(j ? [''] : []), ...funcCodeLines(f)]).map(t => ({ t }));
+  return '<section class="final" id="finalSec"><h3>🎉 完整可編譯 C 程式碼（外場 + 內場並排）</h3><div class="cols">' +
+    '<section class="panel main-p"><div class="panel-h">🧑‍🍳 外場：#include ＋ 原型宣告 ＋ main</div>' + renderCode(left) + '</section>' +
+    '<section class="panel kit-p"><div class="panel-h">👩‍🍳 內場：自訂函數定義（接在 main 後面）</div>' + renderCode(right) + '</section></div>' +
+    '<div class="row"><button class="btn g" id="copyAll">📋 一鍵複製完整程式碼</button><span class="note">複製的版本會把內場函式接在 main 後面，直接貼上即可編譯。</span></div></section>';
+}
+
+let currentKey = null;
+function renderLevel(key) {
+  currentKey = key;
+  const L = LEVELS[key], st = lvState(key), f = L.funcs[st.f];
+  let h = '<div class="lv-head"><div><div class="eyebrow">' + L.eyebrow + '</div><h2>' + esc(L.title) + '</h2><p class="desc">' + L.desc + '</p></div><div class="lv-tools">' +
+    (key === 'whr' || key === 'dice' ? '<button class="btn ghost sm" id="switchBr">↔ 換另一題支線</button>' : '') +
+    '<button class="btn ghost sm" id="resetLv">↺ 重新開始本關</button></div></div>';
+  h += stepPills(st.done ? 8 : st.step, st.done, L.funcs.length > 1 && !st.done && st.step >= 2 && st.step <= 6 ? '正在打包：' + f.label : '');
+  h += '<div class="cols"><section class="panel main-p"><div class="panel-h">🧑‍🍳 外場 main（服務生：接單 + 出菜）' + (st.step === 2 ? '<span class="sub-tag" style="background:#fff;color:var(--blue-d)">👆 點選程式碼行</span>' : '') + '</div>' +
+    renderCode(leftLines(L, st), { drag: st.step === 5 && !st.done, picked: st.blockSel }) + '</section>' +
+    '<div class="right">' + taskPanel(L, st) + kitchen(L, st) + '</div></div>';
+  if (st.done) h += finalSection(L);
+  $('#app').innerHTML = h;
+  st.justMoved = false;
+  bindLevel(key, L, st);
+  if (st.cele) { const c = st.cele; st.cele = null; stepModal(L, st, c); }
+}
+
+/* 每個 Step 過關的恭喜頁（關閉後畫面保持乾淨） */
+function stepModal(L, st, c) {
+  const multi = L.funcs.length > 1;
+  let next = 'Step ' + st.step + '：' + STEP_NAMES[st.step - 1];
+  if (multi && st.step >= 2 && st.step <= 6) next += '（' + L.funcs[st.f].label + '）';
+  if (st.step === 7 && st.protoIdx > 0) next += '（第 ' + (st.protoIdx + 1) + ' 張菜單）';
+  const colors = ['#5D866C', '#C2A68C', '#E6D8C3', '#43644F', '#8A6A4C'];
+  let conf = ''; for (let i = 0; i < 18; i++) conf += '<i class="confetti" style="left:' + (Math.random() * 100) + '%;background:' + colors[i % 5] + ';animation-delay:' + (Math.random() * .5) + 's"></i>';
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal step-modal" role="dialog" aria-modal="true">' + conf +
+    '<div class="badge-big" style="font-size:60px">🎉</div>' +
+    '<div class="eyebrow">STEP ' + c.done + ' ／ 7 完成</div>' +
+    '<h3>太棒了！' + STEP_NAMES[c.done - 1] + ' 過關！</h3>' +
+    '<p class="step-modal-msg">' + c.html + '</p>' +
+    '<div class="row"><button class="btn o" id="smGo">繼續 ' + esc(next) + ' →</button></div></div>';
+  document.body.appendChild(bg);
+  const close = () => { document.removeEventListener('keydown', onKey); bg.remove(); };
+  const onKey = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', onKey);
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  const go = $('#smGo', bg); go.onclick = close; go.focus();
+}
+
+function rr() { renderLevel(currentKey); }
+
+function bindLevel(key, L, st) {
+  const f = L.funcs[st.f];
+  const rs = $('#resetLv'); if (rs) rs.onclick = () => { app.levels[key] = freshState(key); rr(); toast('↺ 已重新開始本關'); };
+  const sw = $('#switchBr'); if (sw) sw.onclick = () => { app.branchCur = null; render(); };
+
+  if (st.done) {
+    const gn = $('#goNext'); if (gn) gn.onclick = () => goStage(stageOfLevel(key) + 1);
+    const jf = $('#jumpFinal'); if (jf) jf.onclick = () => $('#finalSec').scrollIntoView({ behavior: 'smooth' });
+    $('#copyAll').onclick = () => copyText(fullCode(L));
+    return;
+  }
+
+  if (st.step === 1) {
+    bindSim(L.sim, st.simVals, 'lv', out => { st.simOut = out; rr(); });
+    $('#goStep2').onclick = () => { st.step = 2; st.s = null; st.fb = null; rr(); };
+  }
+
+  if (st.step === 2) {
+    $$('.ln.pick').forEach(ln => ln.onclick = () => onPick(L, st, +ln.dataset.i));
+    $('#clearSel').onclick = () => { st.s = null; st.fb = null; rr(); };
+  }
+
+  if (st.step === 3) {
+    const place = (c, z) => { if (z) st.chips[c] = z; st.sel = null; st.fb = null; rr(); };
+    $$('.chip[data-chip]').forEach(el => {
+      const c = el.dataset.chip;
+      dragify(el, {
+        ghost: () => '<span class="chip' + (c === 'void' ? ' void' : '') + ' sel">' + c + '</span>',
+        onDrop: t => place(c, t ? t.dataset.drop : null),
+        onTap: () => { st.sel = st.sel === c ? null : c; rr(); }
+      });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st.sel = st.sel === c ? null : c; rr(); } });
+    });
+    $$('.zone[data-drop]').forEach(z => z.addEventListener('click', e => {
+      if (e.target.closest('.chip')) return;
+      if (st.sel) place(st.sel, z.dataset.drop);
+    }));
+    $('#reset3').onclick = () => { f.chips.forEach(c => { st.chips[c] = 'pool'; }); st.sel = null; st.fb = null; rr(); };
+    $('#chk3').onclick = () => checkIO(f, st);
+  }
+
+  if (st.step === 4) {
+    $$('select.blank').forEach(s => s.onchange = () => { st.frame[s.dataset.k] = s.value; st.frameBad = st.frameBad.filter(k => k !== s.dataset.k); s.classList.remove('bad'); });
+    $('#chk4').onclick = () => checkFrame(f, st);
+  }
+
+  if (st.step === 5) {
+    const blk = $('#cutBlock'), dz = $('#dropK');
+    if (blk) {
+      dragify(blk, {
+        ghost: () => '<div class="gblock">📦 ' + (f.range[1] - f.range[0] + 1) + ' 行程式碼 → ' + f.name + '()</div>',
+        onDrop: t => {
+          if (t && t.dataset.drop === 'kitchen') doMove(L, st);
+          else { st.fb = { type: 'err', html: md('差一點！要放進右邊內場函式 `' + f.name + '` 的 `{ }` 放置區裡喔。再試一次！'), fresh: true }; rr(); }
+        },
+        onTap: () => { st.blockSel = !st.blockSel; rr(); }
+      });
+      blk.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st.blockSel = !st.blockSel; rr(); } });
+    }
+    if (dz) {
+      const act = () => { if (st.blockSel) doMove(L, st); else toast('👈 請先點一下（或按住拖曳）左側的奶茶色程式碼區塊'); };
+      dz.addEventListener('click', act);
+      dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+    }
+  }
+
+  if (st.step === 6 || st.step === 7) {
+    $$('.opt[data-opt]').forEach(b => b.onclick = () => (st.step === 6 ? chooseCall : chooseProto)(key, L, st, +b.dataset.opt));
+  }
+}
+
+/* ---------- Step 2：範圍驗證 ---------- */
+function lineMsg(L, fi, i) {
+  const f = L.funcs[fi], t = L.main[i];
+  for (let j = 0; j < L.funcs.length; j++) {
+    if (j === fi) continue;
+    const [a, b] = L.funcs[j].range;
+    if (i >= a && i <= b) return j < fi
+      ? '這段已經打包成 `' + L.funcs[j].name + '` 了，不要再圈進來！這次只打包「' + f.label + '」。請重新點選起終點。'
+      : '這段是「' + L.funcs[j].label + '」的工作，等一下才輪到它！這次只打包「' + f.label + '」。請重新點選起終點。';
+  }
+  for (const [key, msg] of (L.lineMsgs || [])) if (t.includes(key)) return msg;
+  if (/scanf/.test(t)) return '`scanf` 是外場服務生的工作（向客人接單），不能包進內場廚房喔！請重新點選起終點。';
+  if (/printf/.test(t)) return f.ui
+    ? '這行 `printf` 不屬於「' + f.label + '」這個 UI 區塊，它是外場自己要說的話。請重新點選起終點。'
+    : '`printf` 是外場出菜（報答案）的工作，內場廚房只負責專心計算，不能對客人說話喔！請重新點選起終點。';
+  if (/int main/.test(t) || /return 0/.test(t) || i === L.main.length - 1) return '`main` 的大門（開頭、`return 0;`、結尾大括號）是整間餐廳的骨架，不能搬進內場！請重新點選起終點。';
+  return null;
+}
+function checkRange(L, fi, s, e) {
+  const [cs, ce] = L.funcs[fi].range, f = L.funcs[fi];
+  if (s === cs && e === ce) return null;
+  for (let i = s; i <= e; i++) {
+    if (i >= cs && i <= ce) continue;
+    const m = lineMsg(L, fi, i); if (m) return m;
+  }
+  if (e < cs || s > ce) return '你圈的範圍完全不在要打包的位置喔！想一想：哪一段是「純計算／處理」的工作？請重新點選起終點。';
+  if (s > cs) return f.missStart;
+  if (e < ce) return f.missEnd;
+  return '範圍圈得太大了，多圈到不屬於這個任務的程式碼（例如空行或大括號）。請重新點選起終點。';
+}
+function onPick(L, st, i) {
+  if (st.s == null) { st.s = i; st.fb = null; rr(); return; }
+  let s = st.s, e = i; if (s > e) [s, e] = [e, s];
+  const msg = checkRange(L, st.f, s, e);
+  st.s = null;
+  if (msg) st.fb = { type: 'err', html: md(msg), fresh: true };
+  else {
+    const f = L.funcs[st.f];
+    st.step = 3; st.sel = null; st.chips = {}; f.chips.forEach(c => { st.chips[c] = 'pool'; }); st.chipOrder = shuffle(f.chips);
+    st.fb = null; st.cele = { done: 2, html: md('圈選正確！奶茶色虛線框起來的就是要外包給內場 `' + f.name + '` 的工作。接著盤點它需要什麼訂單、要端出什麼菜。') };
+  }
+  rr();
+}
+
+/* ---------- Step 3：Input / Output 驗證 ---------- */
+function checkIO(f, st) {
+  const inZ = f.chips.filter(c => st.chips[c] === 'in'), outZ = f.chips.filter(c => st.chips[c] === 'out');
+  let msg = null;
+  for (const c of inZ) if (!f.inputs.includes(c)) { msg = (f.chipMsgs[c] && f.chipMsgs[c].in) || '`' + c + '` 不是這個函式需要的訂單喔！請重試。'; break; }
+  if (!msg) for (const c of outZ) if (!f.outputs.includes(c)) { msg = (f.chipMsgs[c] && f.chipMsgs[c].out) || '`' + c + '` 不是這個函式要端出去的菜喔！請重試。'; break; }
+  if (!msg && f.inputs.some(c => !inZ.includes(c))) msg = f.missIn;
+  if (!msg && f.outputs.some(c => !outZ.includes(c))) msg = f.missOut;
+  if (msg) {
+    f.chips.forEach(c => { st.chips[c] = 'pool'; }); st.sel = null; st.chipOrder = shuffle(f.chips);
+    st.fb = { type: 'err', html: md(msg) + '<br><small>（膠囊已全部收回，請重新分類）</small>', fresh: true };
+  } else {
+    st.step = 4; st.frame = {}; st.frameBad = [];
+    st.fb = null; st.cele = { done: 3, html: md('盤點完成！Input＝`' + f.inputs.join(', ') + '`，Output＝`' + f.outputs.join(', ') + '`。現在把它們寫成函數框架。') };
+  }
+  rr();
+}
+
+/* ---------- Step 4：框架驗證 ---------- */
+function checkFrame(f, st) {
+  const checks = [['ret', f.frame.ret], ...f.frame.params.map((p, i) => ['p' + i, p]), ['rv', f.frame.retVar]];
+  const blank = checks.filter(([k]) => !st.frame[k]);
+  if (blank.length) { st.frameBad = blank.map(([k]) => k); st.fb = { type: 'err', html: md('還有空格（？）沒選喔！紅框的地方請選好再送出。'), fresh: true }; rr(); return; }
+  const bad = checks.filter(([k, spec]) => st.frame[k] !== spec.ans);
+  if (bad.length) {
+    st.frameBad = bad.map(([k]) => k); bad.forEach(([k]) => { st.frame[k] = ''; });
+    st.fb = { type: 'err', html: '有 ' + bad.length + ' 個空格不對，已幫你清空（紅框處）請重選：<ul>' + bad.map(([, spec]) => '<li>' + md(spec.hint) + '</li>').join('') + '</ul>', fresh: true };
+  } else {
+    st.step = 5; st.blockSel = false; st.frameBad = [];
+    st.fb = null; st.cele = { done: 4, html: md('框架鎖定 🟢 `' + sig(f) + '`。接下來把程式碼搬進去！') };
+  }
+  rr();
+}
+
+/* ---------- Step 5：搬移 ---------- */
+function doMove(L, st) {
+  const f = L.funcs[st.f];
+  st.moved[st.f] = true; st.justMoved = true; st.blockSel = false; st.step = 6; st.order = []; st.tried = [];
+  st.fb = null; st.cele = { done: 5, html: md('搬移完成！`' + f.name + '` 的內場已經補齊完整程式碼；左邊 `main` 原本的位置變成一個閃爍的「待呼叫空位」。') };
+  rr();
+}
+
+/* ---------- Step 6：呼叫 ---------- */
+function chooseCall(key, L, st, k) {
+  const f = L.funcs[st.f], o = f.calls[k];
+  if (!o.ok) { st.tried.push(k); st.fb = { type: 'err', html: md(o.why), fresh: true }; rr(); return; }
+  st.called[st.f] = true; st.order = []; st.tried = [];
+  const msg = md('正確！`' + o.t + '` 已經填進 `main` 的空位。') + '<br>' + md(f.afterCall);
+  if (st.f < L.funcs.length - 1) { st.f++; st.step = 2; st.s = null; }
+  else { st.step = 7; st.protoIdx = 0; }
+  st.fb = null; st.cele = { done: 6, html: msg };
+  rr();
+}
+
+/* ---------- Step 7：原型宣告 ---------- */
+function chooseProto(key, L, st, k) {
+  const pf = L.funcs[st.protoIdx], o = pf.protos[k];
+  if (!o.ok) { st.tried.push(k); st.fb = { type: 'err', html: md(o.why), fresh: true }; rr(); return; }
+  st.protoDone[st.protoIdx] = true; st.protoIdx++; st.order = []; st.tried = [];
+  if (st.protoIdx >= L.funcs.length) {
+    st.done = true; st.fb = null; rr(); completeLevel(key);
+  } else {
+    st.fb = null; st.cele = { done: 7, html: md('`' + o.t + '` 掛好了！還有一張菜單：`' + L.funcs[st.protoIdx].name + '`。') };
+    rr();
+  }
+}
+
+/* =========================================================
+ * 8. 過關徽章
+ * ========================================================= */
+function completeLevel(key) {
+  const first = !app.completed[key];
+  app.completed[key] = true; persist(); renderNav();
+  const b = BADGES[key], stIdx = stageOfLevel(key), next = stIdx + 1;
+  const colors = ['#5D866C', '#C2A68C', '#E6D8C3', '#43644F', '#8A6A4C'];
+  let conf = ''; for (let i = 0; i < 26; i++) conf += '<i class="confetti" style="left:' + (Math.random() * 100) + '%;background:' + colors[i % 5] + ';animation-delay:' + (Math.random() * .6) + 's"></i>';
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' + conf + '<div class="badge-big">' + b.icon + '</div><h3>' + (first ? '獲得徽章：' : '再次完成：') + b.name + '</h3>' +
+    '<p class="note">' + (next < STAGES.length ? '已解鎖下一關：<b>' + STAGES[next].label + '</b>（' + STAGES[next].sub + '）' : '🏆 恭喜你打倒最終大魔王，完成全部課程！外場接單出菜、內場專心煮菜，你已經掌握函式模組化的心法了！') + '</p>' +
+    '<div class="row">' + (next < STAGES.length ? '<button class="btn o" id="mNext">前往下一關 →</button>' : '') + '<button class="btn ghost" id="mStay">' + (key === 'warm' ? '留在這裡' : '留下來看程式碼') + '</button></div></div>';
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  $('#mStay', bg).onclick = () => { close(); if (key !== 'warm') { const fs = $('#finalSec'); if (fs) fs.scrollIntoView({ behavior: 'smooth' }); } };
+  const mn = $('#mNext', bg); if (mn) mn.onclick = () => { close(); goStage(next); };
+}
+
+/* =========================================================
+ * 9. 啟動
+ * ========================================================= */
+$('#cheatToggle').onclick = () => {
+  const c = $('#cheat'); c.classList.toggle('open');
+  $('#cheatToggle').setAttribute('aria-expanded', c.classList.contains('open'));
+};
+(function init() {
+  let k = 0;
+  for (let i = 0; i < STAGES.length; i++) { if (stageUnlocked(i)) k = i; if (!stageDone(STAGES[i].id)) break; }
+  app.stage = k;
+  if (!saved.completed) $('#cheat').classList.add('open');
+  render();
+})();
+
+})();
+</script>
+</body>
+</html>
