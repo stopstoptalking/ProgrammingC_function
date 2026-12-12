@@ -1,0 +1,2 @@
+# ProgrammingC_function
+把一個主函式切開成副函式的心法練習
