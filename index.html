@@ -253,6 +253,8 @@ select.blank.bad{border-color:var(--red);background:var(--red-l);color:var(--red
 .wheel-card{text-align:center}
 .wheel-wrap{position:relative;width:min(340px,86vw);margin:10px auto 4px}
 .wheel-svg{pointer-events:none;display:block;width:100%;height:auto;transition:transform 4.2s cubic-bezier(.12,.75,.12,1);filter:drop-shadow(0 8px 18px rgba(43,51,46,.18));font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.wseg{pointer-events:visiblePainted;cursor:pointer}
+.wseg:hover path{filter:brightness(1.08)}
 .wheel-pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--ink);z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
 .hw-result{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;text-align:left;margin:14px auto 0;max-width:560px;border:2px solid var(--orange);background:var(--orange-l);border-radius:14px;padding:12px 16px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 .hw-icon{font-size:2.4rem;line-height:1}
@@ -1246,11 +1248,11 @@ function wheelSVG() {
   HW_TASKS.forEach((t, k) => {
     const a0 = k * 90, a1 = a0 + 90, [x0, y0] = pt(a0), [x1, y1] = pt(a1), mid = a0 + 45;
     const [bg, fg] = WHEEL_COLORS[k];
-    g += '<path d="M' + cx + ' ' + cy + ' L' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r + ' ' + r + ' 0 0 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' Z" fill="' + bg + '" stroke="#FFFFFF" stroke-width="3"/>' +
+    g += '<g class="wseg" data-k="' + k + '"><path d="M' + cx + ' ' + cy + ' L' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r + ' ' + r + ' 0 0 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' Z" fill="' + bg + '" stroke="#FFFFFF" stroke-width="3"/>' +
       '<g transform="rotate(' + mid + ' ' + cx + ' ' + cy + ')" fill="' + fg + '" text-anchor="middle">' +
       '<text x="' + cx + '" y="' + (cy - 104) + '" font-size="30">' + t.icon + '</text>' +
       '<text x="' + cx + '" y="' + (cy - 72) + '" font-size="19" font-weight="800">' + t.no + '</text>' +
-      '<text x="' + cx + '" y="' + (cy - 50) + '" font-size="14" font-weight="600">' + t.short + '</text></g>';
+      '<text x="' + cx + '" y="' + (cy - 50) + '" font-size="14" font-weight="600">' + t.short + '</text></g></g>';
   });
   return '<svg viewBox="0 0 320 320" class="wheel-svg" id="wheelSvg" style="transform:rotate(' + app.hwRot + 'deg)" aria-hidden="true">' + g +
     '<circle cx="160" cy="160" r="26" fill="#FFFFFF" stroke="#E3DED3" stroke-width="3"/><text x="160" y="167" text-anchor="middle" font-size="20">🎯</text></svg>';
@@ -1258,8 +1260,7 @@ function wheelSVG() {
 
 function renderHW() {
   const t = app.hwTask != null ? HW_TASKS[app.hwTask] : null;
-  let h = '<div class="lv-head"><div><div class="eyebrow">STAGE 5｜作業實戰</div><h2>C 語言函數模組化實作作業：期中考題改寫挑戰</h2>' +
-    '<p class="desc">轉動轉盤隨機抽出一個任務，練習在 5 分鐘內把 Step 1 程式碼改寫成包含自訂函數的完整程式。</p></div>' +
+  let h = '<div class="lv-head"><div><div class="eyebrow">STAGE 5｜作業實戰</div><h2>C 語言函數改寫挑戰</h2></div>' +
     (t ? '<div class="lv-tools"><button class="btn ghost sm" id="hwBack">🎡 回到轉盤重新抽題</button></div>' : '') + '</div>';
   if (!t) {
     h += HW_RULES +
@@ -1294,6 +1295,7 @@ function renderHW() {
     setTimeout(() => { app.hwSpinning = false; if (STAGES[app.stage].id === 'hw' && app.hwTask == null) renderHW(); }, reduce ? 50 : 4300);
   };
   const go = $('#hwGo'); if (go) go.onclick = () => { app.hwTask = app.hwPick; renderHW(); window.scrollTo({ top: 0 }); };
+  $$('.wseg').forEach(el => el.addEventListener('click', () => { if (app.hwSpinning) return; app.hwTask = +el.dataset.k; renderHW(); window.scrollTo({ top: 0 }); }));
 }
 function hwResultHTML() {
   const t = HW_TASKS[app.hwPick];
