@@ -1113,6 +1113,7 @@ int main(void) {
     no: '任務二', short: '新北耶誕城', src: '期中考第三大題', icon: '🎄', fn: 'printTree',
     intro: '以下程式碼是一個「列印直角數字三角形」的程式。使用者輸入一個 `1~9` 的整數 `n` 後，程式會用巢狀 `for` 迴圈印出對應層數的數字三角形。',
     task: '請將「列印三角形圖案」的巢狀迴圈切出來，改寫成一個名為 `printTree` 的自訂函數，讓這個函數具備 **「接收層數 `n`，並在螢幕上畫出對應三角形」** 的功能（提示：因為這個函數的任務就是負責畫面輸出，所以它不需要回傳任何數值，回傳型態請用 `void`；但 `scanf` 詢問層數仍要留在 `main` 裡面）。',
+    note: '這題的自訂函數可以有 `printf`，因為本題的自訂函數本身就是要印出東西。',
     code: String.raw`#include <stdio.h>
 
 int main(void) {
@@ -1271,6 +1272,7 @@ function renderHW() {
   } else {
     h += '<section class="hw-card"><div class="hw-task-h"><span class="hw-icon">' + t.icon + '</span><div><div class="eyebrow">［' + t.no + '（' + t.src + '，' + t.short + '）］</div><h3>' + t.no + '：' + t.short + '｜自訂函數 <code>' + t.fn + '</code></h3></div></div>' +
       '<p>' + md(t.intro) + '</p><div class="hw-goal">🎯 ' + md(t.task) + '</div>' +
+      (t.note ? '<div class="hw-goal" style="border-left-color:var(--orange-d);background:var(--orange-l)">📌 備註：' + md(t.note) + '</div>' : '') +
       '<p class="note">⏱️ 限時 5 分鐘，記得一邊改、一邊向助教說出 Step 2～6 的步驟與理由。</p></section>' +
       '<section class="panel main-p hw-code"><div class="panel-h">🧑‍🍳 Step 1 起始程式碼（全部寫在 main 裡）<button class="btn sm hw-copy" id="hwCopy">📋 複製程式碼</button></div>' +
       renderCode(t.code.split('\n').map(x => ({ t: x }))) + '</section>' +
